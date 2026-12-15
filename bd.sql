@@ -4,6 +4,8 @@
 -- Script PostgreSQL ejecutable desde cero (PK IDENTITY, FK, NOT NULL, UNIQUE, CHECK y semilla)
 -- =========================================================================
 
+SET client_encoding = 'UTF8';
+
 DROP TABLE IF EXISTS reserva CASCADE;
 DROP TABLE IF EXISTS sala CASCADE;
 
