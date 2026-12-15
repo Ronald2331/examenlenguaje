@@ -1,5 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import {
   AbstractControl,
   FormGroup,
@@ -20,21 +22,22 @@ import { CsvImportComponent } from './csv-import/csv-import.component';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, BenchmarkComponent, CsvImportComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterOutlet, BenchmarkComponent, CsvImportComponent],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
 export class App implements OnInit {
   private readonly consultaService = inject(ConsultaService);
   private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
 
   especies = signal<EspecieOption[]>(
     ESPECIES_DISPONIBLES.map((nombre, index) => ({ id: index + 1, nombre, descripcion: '' }))
   );
 
-  // Navegación de vistas (Consultas vs Carga de archivos CSV vs Benchmark)
-  vistaActual = signal<'consultas' | 'csv' | 'rendimiento'>('consultas');
+  // Navegación de vistas (Consultas, Reservas Coworking /reservas, Carga CSV y Benchmark)
+  vistaActual = signal<'consultas' | 'reservas' | 'csv' | 'rendimiento'>('consultas');
 
   // Estado de Autenticación / Login / Registro / Roles
   estaAutenticado = signal<boolean>(false);
@@ -93,13 +96,10 @@ export class App implements OnInit {
   idEditando = signal<number | null>(null);
 
   ngOnInit(): void {
-    if (typeof window !== 'undefined') {
-      if (window.location.pathname.includes('rendimiento')) {
-        this.vistaActual.set('rendimiento');
-      } else if (window.location.pathname.includes('carga-csv')) {
-        this.vistaActual.set('csv');
-      }
-    }
+    this.sincronizarVistaConRuta(this.router.url || (typeof window !== 'undefined' ? window.location.pathname : '/'));
+    this.router.events
+      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .subscribe((e) => this.sincronizarVistaConRuta(e.urlAfterRedirects));
 
     this.authService.sesion().subscribe({
       next: (usuario) => {
@@ -108,6 +108,7 @@ export class App implements OnInit {
         this.cargarConsultas();
       },
       error: () => {
+        this.authService.limpiarSesionLocal();
         this.estaAutenticado.set(false);
         this.usuarioActual.set('');
         this.rolActual.set('');
@@ -115,12 +116,31 @@ export class App implements OnInit {
     });
   }
 
-  cambiarVista(vista: 'consultas' | 'csv' | 'rendimiento'): void {
+  private sincronizarVistaConRuta(url: string): void {
+    if (url.includes('/reservas')) {
+      this.vistaActual.set('reservas');
+    } else if (url.includes('/rendimiento')) {
+      this.vistaActual.set('rendimiento');
+    } else if (url.includes('/carga-csv')) {
+      this.vistaActual.set('csv');
+    } else {
+      this.vistaActual.set('consultas');
+    }
+  }
+
+  cambiarVista(vista: 'consultas' | 'reservas' | 'csv' | 'rendimiento'): void {
     if (vista === 'rendimiento' && !this.esAdmin()) {
       this.mensajeError.set('El Benchmark es exclusivo para el rol ADMIN.');
       return;
     }
     this.vistaActual.set(vista);
+    if (vista === 'reservas') {
+      void this.router.navigateByUrl('/reservas');
+      return;
+    }
+    if (this.router.url.includes('/reservas')) {
+      void this.router.navigateByUrl('/');
+    }
     if (typeof window !== 'undefined') {
       const path = vista === 'rendimiento' ? '/rendimiento' : (vista === 'csv' ? '/carga-csv' : '/');
       window.history.pushState({}, '', path);

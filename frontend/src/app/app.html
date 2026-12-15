@@ -166,7 +166,7 @@
         <p>Gestión de consultas veterinarias · Frontend Angular & API REST</p>
       </div>
 
-      <!-- Navegación entre Consultas, Carga de archivos CSV y Benchmark -->
+      <!-- Navegación entre Consultas, Reservas Coworking (/reservas), Carga CSV y Benchmark -->
       <nav class="header-nav">
         <button 
           type="button" 
@@ -174,6 +174,13 @@
           [class.active]="vistaActual() === 'consultas'" 
           (click)="cambiarVista('consultas')">
           🐾 Consultas
+        </button>
+        <button 
+          type="button" 
+          class="header-nav-btn" 
+          [class.active]="vistaActual() === 'reservas'" 
+          (click)="cambiarVista('reservas')">
+          🏢 Reservas Coworking
         </button>
         <button 
           type="button" 
@@ -410,6 +417,8 @@
         </table>
       </div>
     </section>
+    } @else if (vistaActual() === 'reservas') {
+      <router-outlet></router-outlet>
     } @else if (vistaActual() === 'csv') {
       <!-- Vista de Carga Masiva de Archivos CSV -->
       <app-csv-import (importacionFinalizada)="cargarConsultas()"></app-csv-import>
