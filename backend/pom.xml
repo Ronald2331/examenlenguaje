@@ -13,8 +13,8 @@
     <artifactId>clinica-veterinaria</artifactId>
     <version>3.0.0</version>
     <packaging>war</packaging>
-    <name>Clinica Veterinaria - CRUD Spring Boot PostgreSQL</name>
-    <description>Aplicación Jakarta Servlet/JSP con servidor integrado y base de datos PostgreSQL</description>
+    <name>Coworking Reservas - Spring Boot PostgreSQL</name>
+    <description>Módulo Tema 6 (Coworking: reservas de salas) sobre proyecto base Spring Boot + PostgreSQL</description>
     <properties>
         <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

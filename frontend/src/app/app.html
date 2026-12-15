@@ -73,7 +73,7 @@
               id="registroRol"
               formControlName="rol"
               [class.invalido]="tieneErrorCampo(registroForm, 'rol')">
-              <option value="VETERINARIO">👤 VETERINARIO (Operador estándar: listar, crear y editar; sin eliminar)</option>
+              <option value="VETERINARIO">👤 OPERADOR (Listar, crear y editar; sin eliminar)</option>
               <option value="ADMIN">👑 ADMIN (Control total + eliminar reservas + Benchmark)</option>
             </select>
             @if (obtenerErrorCampo(registroForm, 'rol'); as err) {
@@ -180,7 +180,7 @@
           class="header-nav-btn" 
           [class.active]="vistaActual() === 'consultas'" 
           (click)="cambiarVista('consultas')">
-          🐾 Consultas (Base)
+          📋 Módulo Base
         </button>
         <button 
           type="button" 
@@ -203,7 +203,7 @@
       <div class="header-usuario">
         <span class="user-pill">
           👤 {{ usuarioActual() }}
-          <span class="role-badge" [class.role-admin]="esAdmin()">{{ rolActual() }}</span>
+          <span class="role-badge" [class.role-admin]="esAdmin()">{{ esAdmin() ? 'ADMIN' : 'OPERADOR' }}</span>
         </span>
         <button type="button" class="boton-logout" (click)="cerrarSesion()" title="Cerrar sesión">
           🚪 Salir
