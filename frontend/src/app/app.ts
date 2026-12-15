@@ -36,8 +36,8 @@ export class App implements OnInit {
     ESPECIES_DISPONIBLES.map((nombre, index) => ({ id: index + 1, nombre, descripcion: '' }))
   );
 
-  // Navegación de vistas (Consultas, Reservas Coworking /reservas, Carga CSV y Benchmark)
-  vistaActual = signal<'consultas' | 'reservas' | 'csv' | 'rendimiento'>('consultas');
+  // Navegación de vistas (Reservas Coworking /reservas por defecto, Consultas base, Carga CSV y Benchmark)
+  vistaActual = signal<'reservas' | 'consultas' | 'csv' | 'rendimiento'>('reservas');
 
   // Estado de Autenticación / Login / Registro / Roles
   estaAutenticado = signal<boolean>(false);
@@ -96,7 +96,11 @@ export class App implements OnInit {
   idEditando = signal<number | null>(null);
 
   ngOnInit(): void {
-    this.sincronizarVistaConRuta(this.router.url || (typeof window !== 'undefined' ? window.location.pathname : '/'));
+    const initialPath = typeof window !== 'undefined' ? window.location.pathname : this.router.url;
+    this.sincronizarVistaConRuta(initialPath);
+    if (!initialPath.includes('/consultas') && !initialPath.includes('/rendimiento') && !initialPath.includes('/carga-csv') && !initialPath.includes('/reservas')) {
+      void this.router.navigateByUrl('/reservas', { replaceUrl: true });
+    }
     this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
       .subscribe((e) => this.sincronizarVistaConRuta(e.urlAfterRedirects));
@@ -117,18 +121,18 @@ export class App implements OnInit {
   }
 
   private sincronizarVistaConRuta(url: string): void {
-    if (url.includes('/reservas')) {
-      this.vistaActual.set('reservas');
+    if (url.includes('/consultas')) {
+      this.vistaActual.set('consultas');
     } else if (url.includes('/rendimiento')) {
       this.vistaActual.set('rendimiento');
     } else if (url.includes('/carga-csv')) {
       this.vistaActual.set('csv');
     } else {
-      this.vistaActual.set('consultas');
+      this.vistaActual.set('reservas');
     }
   }
 
-  cambiarVista(vista: 'consultas' | 'reservas' | 'csv' | 'rendimiento'): void {
+  cambiarVista(vista: 'reservas' | 'consultas' | 'csv' | 'rendimiento'): void {
     if (vista === 'rendimiento' && !this.esAdmin()) {
       this.mensajeError.set('El Benchmark es exclusivo para el rol ADMIN.');
       return;
@@ -142,7 +146,7 @@ export class App implements OnInit {
       void this.router.navigateByUrl('/');
     }
     if (typeof window !== 'undefined') {
-      const path = vista === 'rendimiento' ? '/rendimiento' : (vista === 'csv' ? '/carga-csv' : '/');
+      const path = vista === 'rendimiento' ? '/rendimiento' : (vista === 'csv' ? '/carga-csv' : '/consultas');
       window.history.pushState({}, '', path);
     }
   }

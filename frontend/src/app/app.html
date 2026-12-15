@@ -2,10 +2,10 @@
   <!-- PANTALLA DE LOGIN Y REGISTRO -->
   <div class="login-wrapper">
     <div class="login-tarjeta">
-      <div class="login-icono">🐾</div>
-      <h2>Clínica Veterinaria</h2>
+      <div class="login-icono">🏢</div>
+      <h2>Coworking · Reservas de Salas</h2>
       <p class="login-subtitulo">
-        {{ modoRegistro() ? 'Crear nueva cuenta con cédula ecuatoriana' : 'Sistema de Gestión de Consultas · Acceso Seguro' }}
+        {{ modoRegistro() ? 'Crear nueva cuenta con cédula ecuatoriana' : 'Tema 6 · Gestión de Salas y Reservas · Acceso Seguro' }}
       </p>
 
       @if (loginError()) {
@@ -68,13 +68,13 @@
           </div>
 
           <div class="campo">
-            <label for="registroRol">Rol en la clínica</label>
+            <label for="registroRol">Rol en el sistema</label>
             <select
               id="registroRol"
               formControlName="rol"
               [class.invalido]="tieneErrorCampo(registroForm, 'rol')">
-              <option value="VETERINARIO">🩺 VETERINARIO (Listar, crear y editar; sin eliminar)</option>
-              <option value="ADMIN">👑 ADMIN (Control total + eliminar + Benchmark)</option>
+              <option value="VETERINARIO">👤 VETERINARIO (Operador estándar: listar, crear y editar; sin eliminar)</option>
+              <option value="ADMIN">👑 ADMIN (Control total + eliminar reservas + Benchmark)</option>
             </select>
             @if (obtenerErrorCampo(registroForm, 'rol'); as err) {
               <span class="campo-error">{{ err }}</span>
@@ -142,7 +142,7 @@
                 👑 Demo Admin
               </button>
               <button type="button" class="btn-demo btn-demo-vet" (click)="usarDemo('VETERINARIO')" [disabled]="procesandoAuth()">
-                🩺 Demo Veterinario
+                👤 Demo Operador (403)
               </button>
             </div>
           </div>
@@ -162,25 +162,25 @@
   <header>
     <div class="header-contenido">
       <div class="header-titulos">
-        <h1>🏥 Clínica Veterinaria</h1>
-        <p>Gestión de consultas veterinarias · Frontend Angular & API REST</p>
+        <h1>🏢 Coworking · Reservas de Salas</h1>
+        <p>Tema 6 · Reservas de Salas · Frontend Angular & API REST</p>
       </div>
 
-      <!-- Navegación entre Consultas, Reservas Coworking (/reservas), Carga CSV y Benchmark -->
+      <!-- Navegación entre Reservas Coworking (/reservas), Consultas base, Carga CSV y Benchmark -->
       <nav class="header-nav">
-        <button 
-          type="button" 
-          class="header-nav-btn" 
-          [class.active]="vistaActual() === 'consultas'" 
-          (click)="cambiarVista('consultas')">
-          🐾 Consultas
-        </button>
         <button 
           type="button" 
           class="header-nav-btn" 
           [class.active]="vistaActual() === 'reservas'" 
           (click)="cambiarVista('reservas')">
           🏢 Reservas Coworking
+        </button>
+        <button 
+          type="button" 
+          class="header-nav-btn" 
+          [class.active]="vistaActual() === 'consultas'" 
+          (click)="cambiarVista('consultas')">
+          🐾 Consultas (Base)
         </button>
         <button 
           type="button" 
@@ -429,6 +429,6 @@
   </main>
 
   <footer>
-    <p>Clínica Veterinaria · Frontend Angular & Spring Boot API</p>
+    <p>Coworking · Reservas de Salas (Tema 6) · Frontend Angular & Spring Boot API</p>
   </footer>
 }
