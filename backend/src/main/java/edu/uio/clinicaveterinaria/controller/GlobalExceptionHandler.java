@@ -1,6 +1,10 @@
 package edu.uio.clinicaveterinaria.controller;
 
+import edu.uio.clinicaveterinaria.coworking.service.ReservaConflictoException;
+import edu.uio.clinicaveterinaria.coworking.service.ReservaNoEncontradaException;
+import edu.uio.clinicaveterinaria.coworking.service.SalaNoEncontradaException;
 import edu.uio.clinicaveterinaria.dto.ApiError;
+import edu.uio.clinicaveterinaria.repository.AccesoDatosException;
 import edu.uio.clinicaveterinaria.service.ConsultaDuplicadaException;
 import edu.uio.clinicaveterinaria.service.ConsultaNoEncontradaException;
 import edu.uio.clinicaveterinaria.service.ForbiddenException;
@@ -14,7 +18,9 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -45,14 +51,28 @@ public class GlobalExceptionHandler {
                 "Revise los campos con error.", request, campos);
     }
 
-    @ExceptionHandler(ConsultaNoEncontradaException.class)
-    public ResponseEntity<ApiError> handleNotFound(ConsultaNoEncontradaException ex, HttpServletRequest request) {
+    @ExceptionHandler({ConsultaNoEncontradaException.class, ReservaNoEncontradaException.class, SalaNoEncontradaException.class})
+    public ResponseEntity<ApiError> handleNotFound(RuntimeException ex, HttpServletRequest request) {
         return construir(HttpStatus.NOT_FOUND, "Recurso no encontrado", ex.getMessage(), request, Map.of());
     }
 
-    @ExceptionHandler(ConsultaDuplicadaException.class)
-    public ResponseEntity<ApiError> handleConflict(ConsultaDuplicadaException ex, HttpServletRequest request) {
-        return construir(HttpStatus.CONFLICT, "Conflicto de duplicidad", ex.getMessage(), request, Map.of());
+    @ExceptionHandler({ConsultaDuplicadaException.class, ReservaConflictoException.class})
+    public ResponseEntity<ApiError> handleConflict(RuntimeException ex, HttpServletRequest request) {
+        return construir(HttpStatus.CONFLICT, "Conflicto de negocio", ex.getMessage(), request, Map.of());
+    }
+
+    @ExceptionHandler(AccesoDatosException.class)
+    public ResponseEntity<ApiError> handleDataAccess(AccesoDatosException ex, HttpServletRequest request) {
+        Throwable cause = ex.getCause();
+        if (cause instanceof SQLException sqlEx) {
+            String state = sqlEx.getSQLState();
+            if ("23505".equals(state) || "23514".equals(state) || "23503".equals(state)) {
+                return construir(HttpStatus.CONFLICT, "Conflicto de restricción en base de datos",
+                        "La operación incumple una restricción de integridad en PostgreSQL.", request, Map.of());
+            }
+        }
+        return construir(HttpStatus.INTERNAL_SERVER_ERROR, "Error de acceso a datos",
+                "No se pudo completar la operación en base de datos.", request, Map.of());
     }
 
     @ExceptionHandler(UnauthorizedException.class)
@@ -65,11 +85,16 @@ public class GlobalExceptionHandler {
         return construir(HttpStatus.FORBIDDEN, "Acceso denegado", ex.getMessage(), request, Map.of());
     }
 
-    @ExceptionHandler({IllegalArgumentException.class, HttpMessageNotReadableException.class})
+    @ExceptionHandler({IllegalArgumentException.class, HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ApiError> handleBadRequest(Exception ex, HttpServletRequest request) {
-        String mensaje = ex instanceof HttpMessageNotReadableException
-                ? "El JSON enviado no es válido."
-                : ex.getMessage();
+        String mensaje;
+        if (ex instanceof HttpMessageNotReadableException) {
+            mensaje = "El JSON enviado no es válido o tiene un formato de fecha/número incorrecto.";
+        } else if (ex instanceof MethodArgumentTypeMismatchException mismatch) {
+            mensaje = "El parámetro '" + mismatch.getName() + "' tiene un valor inválido.";
+        } else {
+            mensaje = ex.getMessage();
+        }
         return construir(HttpStatus.BAD_REQUEST, "Solicitud inválida", mensaje, request, Map.of());
     }
 
