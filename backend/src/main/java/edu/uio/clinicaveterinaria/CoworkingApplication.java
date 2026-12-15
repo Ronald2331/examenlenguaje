@@ -12,14 +12,14 @@ import org.springframework.boot.web.servlet.support.SpringBootServletInitializer
  */
 @SpringBootApplication
 @ServletComponentScan(basePackages = "edu.uio.clinicaveterinaria")
-public class ClinicaVeterinariaApplication extends SpringBootServletInitializer {
+public class CoworkingApplication extends SpringBootServletInitializer {
 
     public static void main(String[] args) {
-        SpringApplication.run(ClinicaVeterinariaApplication.class, args);
+        SpringApplication.run(CoworkingApplication.class, args);
     }
 
     @Override
     protected SpringApplicationBuilder configure(SpringApplicationBuilder builder) {
-        return builder.sources(ClinicaVeterinariaApplication.class);
+        return builder.sources(CoworkingApplication.class);
     }
 }

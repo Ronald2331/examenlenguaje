@@ -8,7 +8,7 @@ import { EstadoImportacionCsv, TablaCsvInfo } from '../models/csv-import.model';
 })
 export class CsvImportService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = '/clinica-veterinaria/api/csv';
+  private readonly apiUrl = '/coworking/api/csv';
 
   listarTablas(): Observable<TablaCsvInfo[]> {
     return this.http.get<TablaCsvInfo[]>(`${this.apiUrl}/tablas`, {

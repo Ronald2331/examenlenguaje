@@ -8,8 +8,8 @@ import { ConsultaVeterinaria, EspecieOption } from '../models/consulta.model';
 })
 export class ConsultaService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = '/clinica-veterinaria/api/consultas';
-  private readonly especiesUrl = '/clinica-veterinaria/api/especies';
+  private readonly apiUrl = '/coworking/api/consultas';
+  private readonly especiesUrl = '/coworking/api/especies';
 
   listarEspecies(): Observable<EspecieOption[]> {
     return this.http.get<EspecieOption[]>(this.especiesUrl, { withCredentials: true });

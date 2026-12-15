@@ -8,7 +8,7 @@ import { LoginRequest, RegistroRequest, UsuarioSesion } from '../models/auth.mod
 })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly authUrl = '/clinica-veterinaria/api/auth';
+  private readonly authUrl = '/coworking/api/auth';
 
   readonly usuarioActual = signal<UsuarioSesion | null>(null);
   readonly esAdmin = computed(() => (this.usuarioActual()?.rol || '').toUpperCase() === 'ADMIN');

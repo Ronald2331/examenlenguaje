@@ -60,13 +60,13 @@ Abre **http://localhost:4200/reservas**, inicia sesión con los botones demo (`a
 
 ## 4. Cómo probar REST y SOAP
 
-### REST (`/clinica-veterinaria/api/v1/reservas`)
-- `GET /clinica-veterinaria/api/v1/salas` → Catálogo de salas para el `<select>`.
-- `GET /clinica-veterinaria/api/v1/reservas` → Listado con `salaNombre` y `salaCapacidad`.
-- `GET /clinica-veterinaria/api/v1/reservas/{id}` → `200` o `404` (`ApiError`).
-- `POST /clinica-veterinaria/api/v1/reservas` → `201 Created` + cabecera `Location`.
-- `PUT /clinica-veterinaria/api/v1/reservas/{id}` → `200 OK` o `400`/`404`/`409`.
-- `DELETE /clinica-veterinaria/api/v1/reservas/{id}` → `204` (`ADMIN`) o `403` (`VETERINARIO`).
+### REST (`/coworking/api/v1/reservas`)
+- `GET /coworking/api/v1/salas` → Catálogo de salas para el `<select>`.
+- `GET /coworking/api/v1/reservas` → Listado con `salaNombre` y `salaCapacidad`.
+- `GET /coworking/api/v1/reservas/{id}` → `200` o `404` (`ApiError`).
+- `POST /coworking/api/v1/reservas` → `201 Created` + cabecera `Location`.
+- `PUT /coworking/api/v1/reservas/{id}` → `200 OK` o `400`/`404`/`409`.
+- `DELETE /coworking/api/v1/reservas/{id}` → `204` (`ADMIN`) o `403` (`VETERINARIO`).
 
 **Casos clave para defensa:**
 - **400 Bad Request:** enviar `codigo: "MALO"` o `personas: 0` (Bean Validation devuelve `erroresCampos`).
@@ -75,7 +75,7 @@ Abre **http://localhost:4200/reservas**, inicia sesión con los botones demo (`a
 - **401 / 403:** consultar sin cookie de sesión (`401`) o ejecutar `DELETE` con usuario `veterinario` (`403`).
 
 ### SOAP (`consultarReservaPorCodigo`)
-- **WSDL:** `http://localhost:8080/clinica-veterinaria/ws/reservas?wsdl` (y `/ws/reservas.wsdl`)
-- **Endpoint:** `http://localhost:8080/clinica-veterinaria/ws`
+- **WSDL:** `http://localhost:8080/coworking/ws/reservas?wsdl` (y `/ws/reservas.wsdl`)
+- **Endpoint:** `http://localhost:8080/coworking/ws`
 - Código existente (`RES-0001`) → devuelve los datos reales de PostgreSQL.
 - Código inexistente (`RES-9999`) → devuelve `SOAP-ENV:Client` Fault con mensaje descriptivo.

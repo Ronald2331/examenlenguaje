@@ -8,8 +8,8 @@ import { Reserva, ReservaPayload, SalaOption } from '../models/reserva.model';
 })
 export class ReservaService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = '/clinica-veterinaria/api/v1/reservas';
-  private readonly salasUrl = '/clinica-veterinaria/api/v1/salas';
+  private readonly apiUrl = '/coworking/api/v1/reservas';
+  private readonly salasUrl = '/coworking/api/v1/salas';
 
   listarSalas(): Observable<SalaOption[]> {
     return this.http.get<SalaOption[]>(this.salasUrl, { withCredentials: true });

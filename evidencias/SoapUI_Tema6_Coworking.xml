@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <con:soapui-project id="tema6-coworking-soapui" activeEnvironment="Default" name="Tema 6 - Coworking Reservas SOAP" resourceRoot="" soapui-version="5.7.0" xmlns:con="http://eviware.com/soapui/config">
   <con:settings/>
-  <con:interface xsi:type="con:WsdlInterface" id="reservas-port-soap11" wsaVersion="NONE" name="ReservasPortSoap11" type="wsdl" bindingName="{http://uio.edu/clinicaveterinaria/coworking/ws}ReservasPortSoap11" soapVersion="1_1" anonymous="optional" definition="http://localhost:8080/clinica-veterinaria/ws/reservas?wsdl" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <con:interface xsi:type="con:WsdlInterface" id="reservas-port-soap11" wsaVersion="NONE" name="ReservasPortSoap11" type="wsdl" bindingName="{http://uio.edu/clinicaveterinaria/coworking/ws}ReservasPortSoap11" soapVersion="1_1" anonymous="optional" definition="http://localhost:8080/coworking/ws/reservas?wsdl" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
     <con:settings/>
-    <con:definitionCache type="TEXT" rootPart="http://localhost:8080/clinica-veterinaria/ws/reservas?wsdl"/>
+    <con:definitionCache type="TEXT" rootPart="http://localhost:8080/coworking/ws/reservas?wsdl"/>
     <con:endpoints>
-      <con:endpoint>http://localhost:8080/clinica-veterinaria/ws</con:endpoint>
+      <con:endpoint>http://localhost:8080/coworking/ws</con:endpoint>
     </con:endpoints>
     <con:operation id="op-consultar-reserva" isOneWay="false" action="" name="consultarReservaPorCodigo" bindingOperationName="consultarReservaPorCodigo" type="Request-Response" inputName="" receivesAttachments="false" sendsAttachments="false" anonymous="optional">
       <con:settings/>
       <con:call id="call-soap-ok" name="1. Consulta Exitosa (RES-0001)">
         <con:settings/>
         <con:encoding>UTF-8</con:encoding>
-        <con:endpoint>http://localhost:8080/clinica-veterinaria/ws</con:endpoint>
+        <con:endpoint>http://localhost:8080/coworking/ws</con:endpoint>
         <con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ws="http://uio.edu/clinicaveterinaria/coworking/ws">
    <soapenv:Header/>
    <soapenv:Body>
@@ -25,7 +25,7 @@
       <con:call id="call-soap-fault" name="2. SOAP Fault - Codigo Inexistente (RES-9999)">
         <con:settings/>
         <con:encoding>UTF-8</con:encoding>
-        <con:endpoint>http://localhost:8080/clinica-veterinaria/ws</con:endpoint>
+        <con:endpoint>http://localhost:8080/coworking/ws</con:endpoint>
         <con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ws="http://uio.edu/clinicaveterinaria/coworking/ws">
    <soapenv:Header/>
    <soapenv:Body>

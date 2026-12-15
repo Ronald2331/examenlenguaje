@@ -121,10 +121,10 @@ export class BenchmarkComponent {
     try {
       for (let i = 1; i <= n; i++) {
         // 1. Llamada al Servlet tradicional
-        this.progresoComparativo.set(`Iteración ${i} de ${n}: Evaluando Servlet (/clinica-veterinaria/consultas)...`);
+        this.progresoComparativo.set(`Iteración ${i} de ${n}: Evaluando Servlet (/coworking/consultas)...`);
         const t1 = performance.now();
         try {
-          const resp = await fetch('/clinica-veterinaria/consultas', {
+          const resp = await fetch('/coworking/consultas', {
             method: 'GET',
             cache: 'no-store'
           });
@@ -143,11 +143,11 @@ export class BenchmarkComponent {
 
         await new Promise((r) => setTimeout(r, 40));
 
-        // 2. Llamada a la API REST (/clinica-veterinaria/api/consultas)
-        this.progresoComparativo.set(`Iteración ${i} de ${n}: Evaluando API REST (/clinica-veterinaria/api/consultas)...`);
+        // 2. Llamada a la API REST (/coworking/api/consultas)
+        this.progresoComparativo.set(`Iteración ${i} de ${n}: Evaluando API REST (/coworking/api/consultas)...`);
         const r1 = performance.now();
         try {
-          const respRest = await fetch('/clinica-veterinaria/api/consultas', {
+          const respRest = await fetch('/coworking/api/consultas', {
             method: 'GET',
             headers: { 'Accept': 'application/json' },
             cache: 'no-store'
@@ -176,8 +176,8 @@ export class BenchmarkComponent {
       const statsServlet = this.calcularStats(tiemposServlet);
       this.resultadoServlet.set({
         nombre: 'Servlet Tradicional',
-        subtitulo: 'Servlet: /clinica-veterinaria/consultas',
-        url: '/clinica-veterinaria/consultas',
+        subtitulo: 'Servlet: /coworking/consultas',
+        url: '/coworking/consultas',
         llamadasOk: okServlet,
         totalLlamadas: n,
         promedio: statsServlet.promedio,
@@ -193,8 +193,8 @@ export class BenchmarkComponent {
       const statsRest = this.calcularStats(tiemposRest);
       this.resultadoRest.set({
         nombre: 'API REST JSON',
-        subtitulo: 'REST: /clinica-veterinaria/api/consultas',
-        url: '/clinica-veterinaria/api/consultas',
+        subtitulo: 'REST: /coworking/api/consultas',
+        url: '/coworking/api/consultas',
         llamadasOk: okRest,
         totalLlamadas: n,
         promedio: statsRest.promedio,
@@ -257,7 +257,7 @@ export class BenchmarkComponent {
         // 1. POST
         const tPost1 = performance.now();
         try {
-          const res = await fetch('/clinica-veterinaria/api/consultas', {
+          const res = await fetch('/coworking/api/consultas', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             body: JSON.stringify(nuevaConsulta)
@@ -280,7 +280,7 @@ export class BenchmarkComponent {
         if (creadoId) {
           const tGet1 = performance.now();
           try {
-            const res = await fetch(`/clinica-veterinaria/api/consultas/${creadoId}`, {
+            const res = await fetch(`/coworking/api/consultas/${creadoId}`, {
               cache: 'no-store'
             });
             await res.text();
@@ -295,7 +295,7 @@ export class BenchmarkComponent {
         // 3. GET listado
         const tList1 = performance.now();
         try {
-          const res = await fetch('/clinica-veterinaria/api/consultas', {
+          const res = await fetch('/coworking/api/consultas', {
             cache: 'no-store'
           });
           await res.text();
@@ -310,7 +310,7 @@ export class BenchmarkComponent {
         if (creadoId) {
           const tPut1 = performance.now();
           try {
-            const res = await fetch(`/clinica-veterinaria/api/consultas/${creadoId}`, {
+            const res = await fetch(`/coworking/api/consultas/${creadoId}`, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
               body: JSON.stringify({
@@ -329,7 +329,7 @@ export class BenchmarkComponent {
           // 5. DELETE
           const tDel1 = performance.now();
           try {
-            const res = await fetch(`/clinica-veterinaria/api/consultas/${creadoId}`, {
+            const res = await fetch(`/coworking/api/consultas/${creadoId}`, {
               method: 'DELETE'
             });
             tiemposDelete.push(performance.now() - tDel1);
@@ -365,11 +365,11 @@ export class BenchmarkComponent {
       });
 
       const operaciones: OperacionCrudMetrica[] = [
-        this.armarMetricaOperacion('DELETE /clinica-veterinaria/api/consultas/{id}', tiemposDelete, erroresDelete),
-        this.armarMetricaOperacion('GET /clinica-veterinaria/api/consultas', tiemposGetTodos, erroresGetTodos),
-        this.armarMetricaOperacion('GET /clinica-veterinaria/api/consultas/{id}', tiemposGetUno, erroresGetUno),
-        this.armarMetricaOperacion('POST /clinica-veterinaria/api/consultas', tiemposPost, erroresPost),
-        this.armarMetricaOperacion('PUT /clinica-veterinaria/api/consultas/{id}', tiemposPut, erroresPut)
+        this.armarMetricaOperacion('DELETE /coworking/api/consultas/{id}', tiemposDelete, erroresDelete),
+        this.armarMetricaOperacion('GET /coworking/api/consultas', tiemposGetTodos, erroresGetTodos),
+        this.armarMetricaOperacion('GET /coworking/api/consultas/{id}', tiemposGetUno, erroresGetUno),
+        this.armarMetricaOperacion('POST /coworking/api/consultas', tiemposPost, erroresPost),
+        this.armarMetricaOperacion('PUT /coworking/api/consultas/{id}', tiemposPut, erroresPut)
       ];
 
       this.metricasOperaciones.set(operaciones);
