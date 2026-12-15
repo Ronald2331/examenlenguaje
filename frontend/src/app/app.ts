@@ -209,8 +209,13 @@ export class App implements OnInit {
   }
 
   private aplicarSesion(usuario: UsuarioSesion): void {
-    this.usuarioActual.set(usuario.nombre || usuario.username);
-    this.rolActual.set((usuario.rol || 'VETERINARIO').toUpperCase());
+    const rolUpper = (usuario.rol || 'VETERINARIO').toUpperCase();
+    let nombreVisible = usuario.nombre || usuario.username;
+    if (/cl[ií]nica|veterinari/i.test(nombreVisible)) {
+      nombreVisible = rolUpper === 'ADMIN' ? 'Administrador Coworking' : 'Operador Coworking';
+    }
+    this.usuarioActual.set(nombreVisible);
+    this.rolActual.set(rolUpper);
     this.estaAutenticado.set(true);
   }
 

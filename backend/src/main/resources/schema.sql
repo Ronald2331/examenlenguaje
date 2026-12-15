@@ -51,6 +51,8 @@ CREATE TABLE IF NOT EXISTS usuarios (
 
 ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS cedula VARCHAR(10);
 CREATE UNIQUE INDEX IF NOT EXISTS uk_usuarios_cedula ON usuarios (cedula) WHERE cedula IS NOT NULL;
+UPDATE usuarios SET nombre_completo = 'Administrador Coworking' WHERE username = 'admin';
+UPDATE usuarios SET nombre_completo = 'Operador Coworking' WHERE username = 'veterinario';
 
 -- Módulo Coworking (Tema 6): sala y reserva
 CREATE TABLE IF NOT EXISTS sala (

@@ -71,7 +71,7 @@ public class AuthService {
             usuarioRepository.save(new Usuario(
                     "admin",
                     passwordHasher.hash("admin123"),
-                    "Administrador Clínica",
+                    "Administrador Coworking",
                     ROL_ADMIN,
                     null));
         }
@@ -79,7 +79,7 @@ public class AuthService {
             usuarioRepository.save(new Usuario(
                     "veterinario",
                     passwordHasher.hash("vet123"),
-                    "Dr. Veterinario Turno",
+                    "Operador Coworking",
                     ROL_VETERINARIO,
                     null));
         }
