@@ -1,0 +1,425 @@
+@if (!estaAutenticado()) {
+  <!-- PANTALLA DE LOGIN Y REGISTRO -->
+  <div class="login-wrapper">
+    <div class="login-tarjeta">
+      <div class="login-icono">🐾</div>
+      <h2>Clínica Veterinaria</h2>
+      <p class="login-subtitulo">
+        {{ modoRegistro() ? 'Crear nueva cuenta con cédula ecuatoriana' : 'Sistema de Gestión de Consultas · Acceso Seguro' }}
+      </p>
+
+      @if (loginError()) {
+        <div class="aviso error login-alerta">
+          <span>⚠ {{ loginError() }}</span>
+        </div>
+      }
+
+      @if (modoRegistro()) {
+        <form [formGroup]="registroForm" (ngSubmit)="registrarUsuario()" class="login-formulario" novalidate>
+          <div class="campo">
+            <label for="registroNombre">Nombre completo</label>
+            <input
+              id="registroNombre"
+              type="text"
+              placeholder="Ej. María Pérez"
+              formControlName="nombre"
+              [class.invalido]="tieneErrorCampo(registroForm, 'nombre')"
+              maxlength="120"
+              autocomplete="name">
+            @if (obtenerErrorCampo(registroForm, 'nombre'); as err) {
+              <span class="campo-error">{{ err }}</span>
+            }
+          </div>
+
+          <div class="campo">
+            <label for="registroCedula">Cédula ecuatoriana</label>
+            <input
+              id="registroCedula"
+              type="text"
+              placeholder="10 dígitos (ej. 1710034065)"
+              formControlName="cedula"
+              (input)="soloDigitosCedula($event)"
+              [class.invalido]="tieneErrorCampo(registroForm, 'cedula')"
+              maxlength="10"
+              inputmode="numeric">
+            @if (registroForm.controls.cedula.value.length > 0) {
+              @let estadoCedula = validarCedulaEcuatoriana(registroForm.controls.cedula.value);
+              <p class="cedula-hint" [class.valid]="estadoCedula.valida" [class.invalid]="!estadoCedula.valida">
+                {{ estadoCedula.valida ? '✔ ' : '✕ ' }}{{ estadoCedula.mensaje }}
+              </p>
+            } @else if (obtenerErrorCampo(registroForm, 'cedula'); as err) {
+              <span class="campo-error">{{ err }}</span>
+            }
+          </div>
+
+          <div class="campo">
+            <label for="registroUsername">Usuario</label>
+            <input
+              id="registroUsername"
+              type="text"
+              placeholder="Elige un usuario (mín. 3 caracteres)"
+              formControlName="username"
+              [class.invalido]="tieneErrorCampo(registroForm, 'username')"
+              maxlength="50"
+              autocomplete="username">
+            @if (obtenerErrorCampo(registroForm, 'username'); as err) {
+              <span class="campo-error">{{ err }}</span>
+            }
+          </div>
+
+          <div class="campo">
+            <label for="registroRol">Rol en la clínica</label>
+            <select
+              id="registroRol"
+              formControlName="rol"
+              [class.invalido]="tieneErrorCampo(registroForm, 'rol')">
+              <option value="VETERINARIO">🩺 VETERINARIO (Listar, crear y editar; sin eliminar)</option>
+              <option value="ADMIN">👑 ADMIN (Control total + eliminar + Benchmark)</option>
+            </select>
+            @if (obtenerErrorCampo(registroForm, 'rol'); as err) {
+              <span class="campo-error">{{ err }}</span>
+            }
+          </div>
+
+          <div class="campo">
+            <label for="registroPassword">Contraseña</label>
+            <input
+              id="registroPassword"
+              type="password"
+              placeholder="Mínimo 6 caracteres"
+              formControlName="password"
+              [class.invalido]="tieneErrorCampo(registroForm, 'password')"
+              autocomplete="new-password">
+            @if (obtenerErrorCampo(registroForm, 'password'); as err) {
+              <span class="campo-error">{{ err }}</span>
+            }
+          </div>
+
+          <button type="submit" class="boton primario btn-bloque" [disabled]="registroForm.invalid || procesandoAuth()">
+            {{ procesandoAuth() ? 'Registrando...' : '📝 Crear cuenta' }}
+          </button>
+        </form>
+      } @else {
+        <form [formGroup]="loginForm" (ngSubmit)="iniciarSesion()" class="login-formulario" novalidate>
+          <div class="campo">
+            <label for="loginUsuario">Usuario</label>
+            <input 
+              id="loginUsuario" 
+              type="text" 
+              placeholder="Ej. admin o veterinario"
+              formControlName="username"
+              [class.invalido]="tieneErrorCampo(loginForm, 'username')"
+              autocomplete="username">
+            @if (obtenerErrorCampo(loginForm, 'username'); as err) {
+              <span class="campo-error">{{ err }}</span>
+            }
+          </div>
+
+          <div class="campo">
+            <label for="loginPassword">Contraseña</label>
+            <input 
+              id="loginPassword" 
+              type="password" 
+              placeholder="••••••••"
+              formControlName="password"
+              [class.invalido]="tieneErrorCampo(loginForm, 'password')"
+              autocomplete="current-password">
+            @if (obtenerErrorCampo(loginForm, 'password'); as err) {
+              <span class="campo-error">{{ err }}</span>
+            }
+          </div>
+
+          <button type="submit" class="boton primario btn-bloque" [disabled]="loginForm.invalid || procesandoAuth()">
+            {{ procesandoAuth() ? 'Ingresando...' : '🔐 Iniciar Sesión' }}
+          </button>
+
+          <div class="demo-box">
+            <p class="demo-texto">
+              Cuentas demo: <strong>admin / admin123</strong> · <strong>veterinario / vet123</strong>
+            </p>
+            <div class="demo-acciones">
+              <button type="button" class="btn-demo" (click)="usarDemo('ADMIN')" [disabled]="procesandoAuth()">
+                👑 Demo Admin
+              </button>
+              <button type="button" class="btn-demo btn-demo-vet" (click)="usarDemo('VETERINARIO')" [disabled]="procesandoAuth()">
+                🩺 Demo Veterinario
+              </button>
+            </div>
+          </div>
+        </form>
+      }
+
+      <button
+        type="button"
+        class="btn-toggle-auth"
+        (click)="cambiarModoAuth(!modoRegistro())">
+        {{ modoRegistro() ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate con tu cédula' }}
+      </button>
+    </div>
+  </div>
+} @else {
+  <!-- PANTALLA PRINCIPAL (AUTENTICADO) -->
+  <header>
+    <div class="header-contenido">
+      <div class="header-titulos">
+        <h1>🏥 Clínica Veterinaria</h1>
+        <p>Gestión de consultas veterinarias · Frontend Angular & API REST</p>
+      </div>
+
+      <!-- Navegación entre Consultas, Carga de archivos CSV y Benchmark -->
+      <nav class="header-nav">
+        <button 
+          type="button" 
+          class="header-nav-btn" 
+          [class.active]="vistaActual() === 'consultas'" 
+          (click)="cambiarVista('consultas')">
+          🐾 Consultas
+        </button>
+        <button 
+          type="button" 
+          class="header-nav-btn" 
+          [class.active]="vistaActual() === 'csv'" 
+          (click)="cambiarVista('csv')">
+          📁 Carga de archivos CSV
+        </button>
+        @if (esAdmin()) {
+          <button 
+            type="button" 
+            class="header-nav-btn" 
+            [class.active]="vistaActual() === 'rendimiento'" 
+            (click)="cambiarVista('rendimiento')">
+            ⚡ Benchmark
+          </button>
+        }
+      </nav>
+
+      <div class="header-usuario">
+        <span class="user-pill">
+          👤 {{ usuarioActual() }}
+          <span class="role-badge" [class.role-admin]="esAdmin()">{{ rolActual() }}</span>
+        </span>
+        <button type="button" class="boton-logout" (click)="cerrarSesion()" title="Cerrar sesión">
+          🚪 Salir
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Mensaje de Éxito -->
+    @if (mensajeExito()) {
+      <div class="aviso exito">
+        <span>✔ {{ mensajeExito() }}</span>
+        <button type="button" class="btn-cerrar" (click)="mensajeExito.set(null)">✕</button>
+      </div>
+    }
+
+    <!-- Mensaje de Error -->
+    @if (mensajeError()) {
+      <div class="aviso error">
+        <span>⚠ {{ mensajeError() }}</span>
+        <button type="button" class="btn-cerrar" (click)="mensajeError.set(null)">✕</button>
+      </div>
+    }
+
+    @if (vistaActual() === 'consultas') {
+      <div class="role-banner" [class.role-banner-admin]="esAdmin()">
+        @if (esAdmin()) {
+          <span>👑 Sesión <strong>ADMIN</strong>: tienes CRUD completo (crear, listar, editar, eliminar consultas y Benchmark).</span>
+        } @else {
+          <span>🩺 Sesión <strong>VETERINARIO</strong>: puedes listar, registrar y editar consultas. Eliminar está restringido (HTTP 403).</span>
+          <button type="button" class="btn-probar-403" (click)="probarBloqueoEliminar()">
+            🛡 Probar bloqueo DELETE (403)
+          </button>
+        }
+      </div>
+
+      <!-- Formulario de Registro / Edición -->
+      <section class="seccion">
+      <div class="seccion-cabecera">
+        <h2>{{ idEditando() !== null ? '✏ Modificar Consulta #' + idEditando() : '➕ Nueva Consulta' }}</h2>
+        <p class="ayuda">
+          {{ idEditando() !== null 
+             ? 'Modifica los datos del paciente y haz clic en Actualizar.' 
+             : 'Ingresa los datos para agendar una nueva consulta veterinaria.' }}
+        </p>
+      </div>
+
+      <form [formGroup]="consultaForm" (ngSubmit)="guardar()" novalidate>
+        <div class="campos">
+          <div class="campo">
+            <label for="mascota">Nombre de la Mascota *</label>
+            <input 
+              id="mascota" 
+              type="text" 
+              placeholder="Ej. Luna, Toby, Max"
+              formControlName="mascota"
+              [class.invalido]="tieneErrorCampo(consultaForm, 'mascota')">
+            @if (obtenerErrorCampo(consultaForm, 'mascota'); as err) {
+              <span class="campo-error">{{ err }}</span>
+            }
+          </div>
+
+          <div class="campo">
+            <label for="dueno">Nombre del Dueño *</label>
+            <input 
+              id="dueno" 
+              type="text" 
+              placeholder="Ej. Ronald Collaguazo"
+              formControlName="dueno"
+              [class.invalido]="tieneErrorCampo(consultaForm, 'dueno')">
+            @if (obtenerErrorCampo(consultaForm, 'dueno'); as err) {
+              <span class="campo-error">{{ err }}</span>
+            }
+          </div>
+
+          <div class="campo">
+            <label for="especieId">Especie *</label>
+            <select 
+              id="especieId" 
+              formControlName="especieId"
+              [class.invalido]="tieneErrorCampo(consultaForm, 'especieId')">
+              @for (esp of especies(); track esp.id) {
+                <option [ngValue]="esp.id">{{ esp.nombre }}</option>
+              }
+            </select>
+            @if (obtenerErrorCampo(consultaForm, 'especieId'); as err) {
+              <span class="campo-error">{{ err }}</span>
+            }
+          </div>
+
+          <div class="campo ancho">
+            <label for="motivo">Motivo de la Consulta *</label>
+            <textarea 
+              id="motivo" 
+              placeholder="Describe los síntomas, vacunación, chequeo o tratamiento (mínimo 5 caracteres)"
+              formControlName="motivo"
+              [class.invalido]="tieneErrorCampo(consultaForm, 'motivo')"
+              rows="3"></textarea>
+            @if (obtenerErrorCampo(consultaForm, 'motivo'); as err) {
+              <span class="campo-error">{{ err }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="acciones">
+          <button type="submit" class="boton primario" [disabled]="consultaForm.invalid || cargando()">
+            {{ idEditando() !== null ? '💾 Guardar Cambios' : '➕ Registrar Consulta' }}
+          </button>
+
+          @if (idEditando() !== null) {
+            <button type="button" class="boton secundario" (click)="cancelarEdicion()">
+              Cancelar Edición
+            </button>
+          }
+        </div>
+      </form>
+    </section>
+
+    <!-- Filtro y Listado -->
+    <section class="seccion">
+      <div class="seccion-cabecera fila-espaciada">
+        <div>
+          <h2>📋 Listado de Consultas</h2>
+          <p class="ayuda">Filtra por especie o revisa las consultas registradas en PostgreSQL.</p>
+        </div>
+
+        <div class="busqueda">
+          <select 
+            [ngModel]="filtroEspecie()" 
+            (ngModelChange)="filtroEspecie.set($event); filtrar()" 
+            name="filtro">
+            <option value="">Todas las especies</option>
+            @for (esp of especies(); track esp.id) {
+              <option [value]="esp.nombre">{{ esp.nombre }}</option>
+            }
+          </select>
+          @if (filtroEspecie()) {
+            <button type="button" class="boton secundario mini" (click)="limpiarFiltro()">
+              Limpiar filtro
+            </button>
+          }
+          <button type="button" class="boton recargar mini" (click)="cargarConsultas()" title="Recargar lista">
+            🔄 Actualizar
+          </button>
+        </div>
+      </div>
+
+      <!-- Indicador de carga -->
+      @if (cargando()) {
+        <div class="cargando">
+          <span class="spinner"></span>
+          <p>Procesando petición...</p>
+        </div>
+      }
+
+      <!-- Total de registros -->
+      <div class="conteo">
+        Total de consultas encontradas: <strong>{{ consultas().length }}</strong>
+        @if (filtroEspecie()) {
+          <span> (filtrado por: <em>{{ filtroEspecie() }}</em>)</span>
+        }
+      </div>
+
+      <!-- Tabla -->
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 60px;">ID</th>
+              <th>Mascota</th>
+              <th>Dueño</th>
+              <th>Especie</th>
+              <th>Motivo de Consulta</th>
+              <th style="width: 170px; text-align: center;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of consultas(); track c.id) {
+              <tr>
+                <td><span class="tag-id">#{{ c.id }}</span></td>
+                <td><strong>{{ c.mascota }}</strong></td>
+                <td>{{ c.dueno }}</td>
+                <td><span class="especie-pill">{{ c.especie }}</span></td>
+                <td class="col-motivo">{{ c.motivo }}</td>
+                <td class="acciones-celda">
+                  <button type="button" class="boton editar mini" (click)="iniciarEdicion(c)">
+                    ✏ Editar
+                  </button>
+                  @if (esAdmin()) {
+                    <button type="button" class="boton borrar mini" (click)="eliminar(c)">
+                      🗑 Borrar
+                    </button>
+                  } @else {
+                    <span class="solo-admin-tag" title="Solo un ADMIN puede eliminar">🔒 Solo Admin</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="sin-datos">
+                  @if (cargando()) {
+                    Cargando información...
+                  } @else {
+                    No se encontraron consultas registradas.
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+    } @else if (vistaActual() === 'csv') {
+      <!-- Vista de Carga Masiva de Archivos CSV -->
+      <app-csv-import (importacionFinalizada)="cargarConsultas()"></app-csv-import>
+    } @else {
+      <!-- Vista de Benchmark de Rendimiento (Servlet vs REST & CRUD) -->
+      <app-benchmark></app-benchmark>
+    }
+  </main>
+
+  <footer>
+    <p>Clínica Veterinaria · Frontend Angular & Spring Boot API</p>
+  </footer>
+}

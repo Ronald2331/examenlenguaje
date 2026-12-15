@@ -1,0 +1,7 @@
+REVISIÓN DE LA VERSIÓN SPRING BOOT (JAVA 21)
+
+- Anteriormente, la lógica CRUD de la versión Jakarta Servlet Java 21 aprobó pruebas locales.
+- Esta adaptación agregó Spring Boot con servidor embebido y JSP.
+- Verificado estáticamente: XML pom válido, clases requeridas presentes, rutas JSP/Servlet y credenciales no incluidas.
+- NO verificado: compilación Maven de esta adaptación, arranque de Spring Boot, conexión real a PostgreSQL, interacción en navegador.
+- Prueba final necesaria: IntelliJ Maven package y Run ClinicaVeterinariaApplication con DB_PASSWORD local.

@@ -1,0 +1,300 @@
+<div class="benchmark-container">
+
+  <!-- Selector de tipo de prueba -->
+  <div class="benchmark-nav">
+    <button 
+      type="button" 
+      class="nav-pill" 
+      [class.active]="tabActiva() === 'comparativo'" 
+      (click)="tabActiva.set('comparativo')">
+      ⚡ Servlet vs API REST (Comparativo)
+    </button>
+    <button 
+      type="button" 
+      class="nav-pill" 
+      [class.active]="tabActiva() === 'crud'" 
+      (click)="tabActiva.set('crud')">
+      🔄 Benchmark CRUD Completo
+    </button>
+  </div>
+
+  <!-- ==========================================================
+       PESTAÑA 1: BENCHMARK COMPARATIVO (IMAGEN 1)
+       ========================================================== -->
+  @if (tabActiva() === 'comparativo') {
+    <div class="comparativo-view">
+      <!-- Encabezado verde petróleo con badge "ms" -->
+      <section class="banner-header">
+        <div class="banner-textos">
+          <span class="sub-etiqueta">MEDICIÓN DE RENDIMIENTO · APIs</span>
+          <h1>Benchmark de respuesta</h1>
+          <p class="banner-subtitulo">
+            Compara el tiempo de respuesta del Servlet de consultas con el API REST en tiempo real.
+          </p>
+        </div>
+
+        <div class="badge-ms-container">
+          <div class="glow-ring glow-1"></div>
+          <div class="glow-ring glow-2"></div>
+          <div class="circle-ms">
+            <span>ms</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tarjeta: Prueba de endpoints -->
+      <section class="card panel-prueba">
+        <div class="panel-prueba-contenido">
+          <div class="panel-info">
+            <h2>Prueba de endpoints</h2>
+            <p>Se ejecutan {{ numPruebasPorApi() }} llamadas por API en orden alternado. El tiempo incluye la respuesta completa y la lectura del contenido.</p>
+          </div>
+          <div class="panel-accion">
+            <button 
+              type="button" 
+              class="btn-iniciar" 
+              [disabled]="ejecutandoComparativo()" 
+              (click)="iniciarBenchmarkComparativo()">
+              @if (ejecutandoComparativo()) {
+                <span class="spinner-btn"></span> Midiendo...
+              } @else {
+                Iniciar benchmark
+              }
+            </button>
+          </div>
+        </div>
+
+        @if (progresoComparativo()) {
+          <div class="barra-progreso-box">
+            <span class="progreso-texto">{{ progresoComparativo() }}</span>
+            <div class="linea-progreso"></div>
+          </div>
+        }
+      </section>
+
+      <!-- Nota informativa (caja gris/verde claro) -->
+      <div class="caja-aviso">
+        <p>
+          Las llamadas se realizan de forma alternada directamente contra el servidor Spring Boot en <code>localhost:8080</code>. Se mide la latencia completa de red, procesamiento y serialización de datos de PostgreSQL en tiempo real.
+        </p>
+      </div>
+
+      <!-- Tarjeta: RESULTADO -->
+      @if (ejecutadoComparativo() && ganadorComparativo()) {
+        <section class="card panel-resultado">
+          <span class="resultado-tag">RESULTADO</span>
+          <h2 class="resultado-titulo">{{ ganadorComparativo()?.titulo }}</h2>
+          <p class="resultado-sub">{{ ganadorComparativo()?.descripcion }}</p>
+        </section>
+      }
+
+      <!-- Tarjeta: Comparación de resultados (Tabla principal) -->
+      @if (ejecutadoComparativo()) {
+        <section class="card panel-tabla">
+          <div class="tabla-cabecera">
+            <div>
+              <h2>Comparación de resultados</h2>
+              <p class="tabla-sub">Métricas medidas durante esta ejecución.</p>
+            </div>
+            <span class="badge-pruebas">{{ numPruebasPorApi() }} pruebas por API</span>
+          </div>
+
+          <div class="tabla-responsive">
+            <table class="tabla-metricas">
+              <thead>
+                <tr>
+                  <th>API / Implementación</th>
+                  <th>Llamadas OK</th>
+                  <th>Promedio</th>
+                  <th>Mediana</th>
+                  <th>Mín. / Máx.</th>
+                  <th>Respuesta</th>
+                  <th>HTTP</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Fila 1: Servlet -->
+                @if (resultadoServlet(); as s) {
+                  <tr>
+                    <td>
+                      <div class="api-col">
+                        <strong>{{ s.nombre }}</strong>
+                        <span class="api-sub">{{ s.subtitulo }}</span>
+                      </div>
+                    </td>
+                    <td>{{ s.llamadasOk }}/{{ s.totalLlamadas }}</td>
+                    <td><strong>{{ s.promedio | number:'1.2-2' }} ms</strong></td>
+                    <td>{{ s.mediana | number:'1.2-2' }} ms</td>
+                    <td>{{ s.min | number:'1.2-2' }} ms / {{ s.max | number:'1.2-2' }} ms</td>
+                    <td>
+                      <div class="resp-col">
+                        <span>{{ s.tamanoBytes }} B</span>
+                        <small>{{ s.itemsDescripcion }}</small>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="badge-status" [class.status-200]="s.codigoHttp === 200" [class.status-error]="s.codigoHttp !== 200">
+                        {{ s.codigoHttp }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+
+                <!-- Fila 2: REST -->
+                @if (resultadoRest(); as r) {
+                  <tr>
+                    <td>
+                      <div class="api-col">
+                        <strong>{{ r.nombre }}</strong>
+                        <span class="api-sub">{{ r.subtitulo }}</span>
+                      </div>
+                    </td>
+                    <td>{{ r.llamadasOk }}/{{ r.totalLlamadas }}</td>
+                    <td><strong>{{ r.promedio | number:'1.2-2' }} ms</strong></td>
+                    <td>{{ r.mediana | number:'1.2-2' }} ms</td>
+                    <td>{{ r.min | number:'1.2-2' }} ms / {{ r.max | number:'1.2-2' }} ms</td>
+                    <td>
+                      <div class="resp-col">
+                        <span>{{ r.tamanoBytes }} B</span>
+                        <small>{{ r.itemsDescripcion }}</small>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="badge-status" [class.status-200]="r.codigoHttp === 200" [class.status-error]="r.codigoHttp !== 200">
+                        {{ r.codigoHttp }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    </div>
+  }
+
+  <!-- ==========================================================
+       PESTAÑA 2: BENCHMARK CRUD COMPLETO (IMÁGENES 2 Y 3)
+       ========================================================== -->
+  @if (tabActiva() === 'crud') {
+    <div class="crud-view">
+      <div class="crud-cabecera-top">
+        <h1>Rendimiento</h1>
+        <button type="button" class="btn-limpiar" (click)="limpiarMediciones()">
+          Limpiar mediciones
+        </button>
+      </div>
+
+      <!-- Tarjeta: Benchmark CRUD -->
+      <section class="card panel-crud-config">
+        <h2>Benchmark CRUD</h2>
+        <p class="crud-desc">
+          Ejecuta N ciclos completos (crear → leer → listar → actualizar → eliminar) sobre <code>/clinica-veterinaria/api/consultas</code> y mide cada llamada de punta a punta: navegador → proxy → Spring → PostgreSQL → navegador. Cada ciclo crea un paciente de prueba y lo elimina al terminar.
+        </p>
+
+        <div class="crud-form-row">
+          <div class="campo-ciclos">
+            <label for="inputCiclos">Ciclos</label>
+            <input 
+              id="inputCiclos" 
+              type="number" 
+              min="1" 
+              max="100" 
+              [ngModel]="ciclosCrud()" 
+              (ngModelChange)="ciclosCrud.set($event)"
+              [disabled]="ejecutandoCrud()">
+          </div>
+          <button 
+            type="button" 
+            class="btn-ejecutar-crud" 
+            [disabled]="ejecutandoCrud()" 
+            (click)="iniciarBenchmarkCrud()">
+            @if (ejecutandoCrud()) {
+              <span class="spinner-btn"></span> Midiendo...
+            } @else {
+              Ejecutar benchmark
+            }
+          </button>
+        </div>
+
+        @if (progresoCrud()) {
+          <div class="barra-progreso-box">
+            <span class="progreso-texto">{{ progresoCrud() }}</span>
+            <div class="linea-progreso"></div>
+          </div>
+        }
+      </section>
+
+      <!-- Resultados del Benchmark CRUD -->
+      @if (ejecutadoCrud()) {
+        <section class="card panel-crud-resultados">
+          <h2>Resultado del benchmark</h2>
+          @if (resumenCrud(); as r) {
+            <p class="crud-completados">
+              Completados {{ r.completados }} de {{ r.ciclos }} · fallidos {{ r.fallidos }}
+            </p>
+
+            <h3 class="subtitulo-dark">CICLO CRUD COMPLETO (5 LLAMADAS)</h3>
+            <div class="tabla-responsive">
+              <table class="tabla-dark">
+                <thead>
+                  <tr>
+                    <th>CICLOS</th>
+                    <th>MÍN (MS)</th>
+                    <th>PROM (MS)</th>
+                    <th>MEDIANA (MS)</th>
+                    <th>P95 (MS)</th>
+                    <th>MÁX (MS)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>{{ r.ciclos }}</td>
+                    <td>{{ r.min | number:'1.1-1' }}</td>
+                    <td>{{ r.promedio | number:'1.1-1' }}</td>
+                    <td>{{ r.mediana | number:'1.1-1' }}</td>
+                    <td>{{ r.p95 | number:'1.1-1' }}</td>
+                    <td>{{ r.max | number:'1.1-1' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          }
+
+          <h3 class="subtitulo-dark mt-4">POR OPERACIÓN</h3>
+          <div class="tabla-responsive">
+            <table class="tabla-dark">
+              <thead>
+                <tr>
+                  <th>OPERACIÓN</th>
+                  <th>MUESTRAS</th>
+                  <th>ERRORES</th>
+                  <th>TOTAL MÍN (MS)</th>
+                  <th>TOTAL PROM (MS)</th>
+                  <th>TOTAL P95 (MS)</th>
+                  <th>TOTAL MÁX (MS)</th>
+                  <th>ESPERA PROM (MS)</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (op of metricasOperaciones(); track op.operacion) {
+                  <tr>
+                    <td class="col-op"><code>{{ op.operacion }}</code></td>
+                    <td>{{ op.muestras }}</td>
+                    <td>{{ op.errores }}</td>
+                    <td>{{ op.min | number:'1.1-1' }}</td>
+                    <td><strong>{{ op.promedio | number:'1.1-1' }}</strong></td>
+                    <td>{{ op.p95 | number:'1.1-1' }}</td>
+                    <td>{{ op.max | number:'1.1-1' }}</td>
+                    <td>{{ op.esperaPromedio | number:'1.1-1' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    </div>
+  }
+</div>

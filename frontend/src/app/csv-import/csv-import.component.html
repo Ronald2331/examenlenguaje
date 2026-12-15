@@ -1,0 +1,327 @@
+<div class="csv-container">
+  <!-- BANNER HEADER -->
+  <div class="banner-header">
+    <div class="banner-textos">
+      <span class="sub-etiqueta">IMPORTACIÓN MASIVA · POSTGRESQL JDBC BATCH</span>
+      <h1>Carga de archivos CSV</h1>
+      <p class="banner-subtitulo">
+        Selecciona la tabla destino, carga archivos de 5.000, 10.000 o 100.000 registros y supervisa las métricas reales de inserción.
+      </p>
+    </div>
+    <div class="banner-badge">
+      <span>CSV</span>
+    </div>
+  </div>
+
+  <!-- NOTIFICACIONES DE RESULTADO / ERRORES -->
+  @if (notificacionMensaje()) {
+    <div
+      class="csv-alerta"
+      [class.alerta-exito]="notificacionTipo() === 'exito'"
+      [class.alerta-advertencia]="notificacionTipo() === 'advertencia'"
+      [class.alerta-error]="notificacionTipo() === 'error'"
+      role="alert">
+      <div class="alerta-contenido">
+        @if (notificacionTipo() === 'exito') {
+          <strong>✔ Importación completada correctamente:</strong>
+        } @else if (notificacionTipo() === 'advertencia') {
+          <strong>⚠ Importación completada con errores en filas:</strong>
+        } @else {
+          <strong>✕ Error en el proceso CSV:</strong>
+        }
+        <span>{{ notificacionMensaje() }}</span>
+      </div>
+      <button type="button" class="btn-cerrar" (click)="notificacionMensaje.set(null)">✕</button>
+    </div>
+  }
+
+  <!-- TARJETA DE CONFIGURACIÓN Y CARGA -->
+  <section class="csv-card">
+    <div class="card-cabecera">
+      <div>
+        <h2>1. Selección de tabla y archivo CSV</h2>
+        <p class="ayuda">Usa las tablas existentes en PostgreSQL respetando sus columnas y restricciones.</p>
+      </div>
+      <button type="button" class="btn-secundario" (click)="cargarTablas()" title="Refrescar conteo de tablas">
+        🔄 Actualizar tablas
+      </button>
+    </div>
+
+    <!-- Selector de Tabla -->
+    <div class="tablas-grid">
+      @for (t of tablas(); track t.nombre) {
+        <label class="tabla-opcion" [class.activa]="tablaSeleccionada() === t.nombre">
+          <input
+            type="radio"
+            name="tablaCsv"
+            [value]="t.nombre"
+            [ngModel]="tablaSeleccionada()"
+            (ngModelChange)="tablaSeleccionada.set($event)" />
+          <div class="tabla-opcion-info">
+            <div class="tabla-opcion-top">
+              <strong>{{ t.nombre }}</strong>
+              <span class="badge-conteo">{{ t.registrosActuales | number }} filas</span>
+            </div>
+            <p>{{ t.descripcion }}</p>
+            <code class="cols-tag">{{ t.columnas.join(', ') }}</code>
+          </div>
+        </label>
+      }
+    </div>
+
+    <!-- Selector y Zona Drop del Archivo CSV -->
+    <div
+      class="drop-zona"
+      (drop)="onDropArchivo($event)"
+      (dragover)="onDragOver($event)">
+      <input
+        #fileInput
+        id="archivoCsvInput"
+        type="file"
+        accept=".csv,text/csv"
+        class="file-hidden"
+        (change)="onArchivoSeleccionado($event)" />
+
+      <div class="drop-contenido">
+        <span class="drop-icono">📄</span>
+        <div>
+          <h3>Selecciona o arrastra aquí tu archivo .csv</h3>
+          @if (tablaActivaInfo(); as info) {
+            <p class="ayuda">
+              Columnas esperadas para <strong>{{ info.nombre }}</strong>:
+              <code>{{ info.columnas.join(', ') }}</code>
+            </p>
+          }
+        </div>
+        <button type="button" class="btn-seleccionar" (click)="fileInput.click()">
+          📂 Seleccionar archivo CSV
+        </button>
+      </div>
+    </div>
+
+    <!-- Previsualización del archivo seleccionado -->
+    @if (nombreArchivo()) {
+      <div class="archivo-resumen">
+        <div class="archivo-datos">
+          <div class="archivo-dato">
+            <span class="dato-label">Archivo seleccionado</span>
+            <strong class="dato-valor">{{ nombreArchivo() }}</strong>
+          </div>
+          <div class="archivo-dato">
+            <span class="dato-label">Tamaño</span>
+            <strong class="dato-valor">{{ tamanoArchivoTexto() }}</strong>
+          </div>
+          <div class="archivo-dato">
+            <span class="dato-label">Cantidad de registros detectados</span>
+            <strong class="dato-valor destacado">
+              @if (analizandoArchivo()) {
+                Analizando...
+              } @else {
+                {{ cantidadRegistrosArchivo() | number }} registros
+              }
+            </strong>
+          </div>
+        </div>
+
+        <div class="archivo-acciones">
+          <button
+            type="button"
+            class="btn-primario"
+            [disabled]="subiendo() || analizandoArchivo() || cantidadRegistrosArchivo() === 0 || estadoActual()?.estado === 'EN_PROCESO'"
+            (click)="iniciarImportacion()">
+            @if (subiendo()) {
+              Enviando archivo...
+            } @else if (estadoActual()?.estado === 'EN_PROCESO') {
+              Importando en progreso...
+            } @else {
+              🚀 Iniciar importación
+            }
+          </button>
+
+          @if (estadoActual()?.jobId) {
+            <button
+              type="button"
+              class="btn-estado"
+              (click)="consultarEstadoManual()">
+              🔄 Consultar estado
+            </button>
+          }
+
+          <button type="button" class="btn-secundario" (click)="limpiarSeleccion(); fileInput.value = ''">
+            Limpiar
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- ESTADÍSTICAS REALES Y ESTADO DE LA CARGA -->
+  @if (estadoActual(); as st) {
+    <section class="csv-card">
+      <div class="card-cabecera">
+        <div>
+          <h2>2. Estado y estadísticas reales de importación</h2>
+          <p class="ayuda">
+            Proceso <strong>#{{ st.jobId }}</strong> · Tabla: <code>{{ st.tabla }}</code> · Archivo: <strong>{{ st.nombreArchivo }}</strong>
+          </p>
+        </div>
+
+        <span
+          class="estado-pill"
+          [class.st-proceso]="st.estado === 'EN_PROCESO'"
+          [class.st-ok]="st.estado === 'COMPLETADO'"
+          [class.st-warn]="st.estado === 'COMPLETADO_CON_ERRORES'"
+          [class.st-err]="st.estado === 'ERROR'">
+          @if (st.estado === 'EN_PROCESO') {
+            ⏳ EN PROCESO ({{ porcentajeProgreso() }}%)
+          } @else if (st.estado === 'COMPLETADO') {
+            ✔ COMPLETADO
+          } @else if (st.estado === 'COMPLETADO_CON_ERRORES') {
+            ⚠ COMPLETADO CON ERRORES
+          } @else {
+            ✕ ERROR
+          }
+        </span>
+      </div>
+
+      <!-- Barra de progreso real -->
+      <div class="progreso-contenedor">
+        <div class="progreso-barra">
+          <div class="progreso-relleno" [style.width.%]="porcentajeProgreso()"></div>
+        </div>
+        <span class="progreso-texto">{{ st.procesados | number }} / {{ st.totalRegistros | number }} ({{ porcentajeProgreso() }}%)</span>
+      </div>
+
+      <!-- 5 Tarjetas de métricas reales -->
+      <div class="metricas-grid">
+        <div class="metrica-card">
+          <span class="metrica-etiqueta">⏱ Tiempo de importación</span>
+          <strong class="metrica-valor">{{ formatearTiempo(st.tiempoMs) }}</strong>
+        </div>
+        <div class="metrica-card">
+          <span class="metrica-etiqueta">📊 Registros procesados</span>
+          <strong class="metrica-valor">{{ st.procesados | number }}</strong>
+        </div>
+        <div class="metrica-card metrica-ok">
+          <span class="metrica-etiqueta">✔ Ingresados correctamente</span>
+          <strong class="metrica-valor">{{ st.insertados | number }}</strong>
+        </div>
+        <div class="metrica-card" [class.metrica-err]="st.errores > 0">
+          <span class="metrica-etiqueta">⚠ Registros con errores</span>
+          <strong class="metrica-valor">{{ st.errores | number }}</strong>
+        </div>
+        <div class="metrica-card metrica-vel">
+          <span class="metrica-etiqueta">⚡ Velocidad de inserción</span>
+          <strong class="metrica-valor">{{ st.velocidadPorSegundo | number:'1.0-2' }} reg/s</strong>
+        </div>
+      </div>
+
+      <!-- Detalle de errores por fila y motivo -->
+      @if (st.errores > 0) {
+        <div class="errores-bloque">
+          <div class="errores-cabecera">
+            <div>
+              <h3>Detalle de errores por fila</h3>
+              <p class="ayuda">
+                Se muestran {{ st.detalleErrores.length | number }} errores detallados
+                @if (st.erroresOmitidos > 0) {
+                  (y {{ st.erroresOmitidos | number }} errores adicionales omitidos en vista para mantener fluidez).
+                }
+              </p>
+            </div>
+            <select
+              class="filtro-errores"
+              [ngModel]="filtroTipoError()"
+              (ngModelChange)="filtroTipoError.set($event)">
+              <option value="">Todos los tipos de error</option>
+              <option value="FORMATO">Formato / Validación</option>
+              <option value="DUPLICADO">Registro duplicado</option>
+              <option value="BASE_DATOS">Error de base de datos</option>
+            </select>
+          </div>
+
+          <div class="tabla-errores-wrap">
+            <table class="tabla-errores">
+              <thead>
+                <tr>
+                  <th style="width: 85px;">Fila</th>
+                  <th style="width: 150px;">Tipo</th>
+                  <th>Motivo</th>
+                  <th>Contenido de la fila</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (err of erroresFiltrados(); track $index) {
+                  <tr>
+                    <td><span class="badge-fila">Fila {{ err.fila }}</span></td>
+                    <td>
+                      <span
+                        class="badge-tipo"
+                        [class.tipo-dup]="err.tipo === 'DUPLICADO'"
+                        [class.tipo-fmt]="err.tipo === 'FORMATO'"
+                        [class.tipo-bd]="err.tipo === 'BASE_DATOS'">
+                        {{ err.tipo }}
+                      </span>
+                    </td>
+                    <td>{{ err.motivo }}</td>
+                    <td class="col-contenido"><code>{{ err.contenido }}</code></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- HISTORIAL DE CARGAS RECIENTES PARA CONSULTAR ESTADO -->
+  @if (historial().length > 0) {
+    <section class="csv-card">
+      <div class="card-cabecera">
+        <div>
+          <h2>3. Historial reciente de cargas</h2>
+          <p class="ayuda">Haz clic en "Ver estado" para consultar métricas o errores de cualquier importación reciente.</p>
+        </div>
+        <button type="button" class="btn-secundario" (click)="cargarHistorial()">🔄 Refrescar historial</button>
+      </div>
+
+      <div class="tabla-errores-wrap">
+        <table class="tabla-errores">
+          <thead>
+            <tr>
+              <th>Job ID</th>
+              <th>Tabla</th>
+              <th>Archivo</th>
+              <th>Estado</th>
+              <th>Insertados / Procesados</th>
+              <th>Errores</th>
+              <th>Tiempo</th>
+              <th>Velocidad</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (h of historial(); track h.jobId) {
+              <tr>
+                <td><code>#{{ h.jobId }}</code></td>
+                <td><strong>{{ h.tabla }}</strong></td>
+                <td>{{ h.nombreArchivo }}</td>
+                <td>{{ h.estado }}</td>
+                <td>{{ h.insertados | number }} / {{ h.procesados | number }}</td>
+                <td>{{ h.errores | number }}</td>
+                <td>{{ formatearTiempo(h.tiempoMs) }}</td>
+                <td>{{ h.velocidadPorSegundo | number:'1.0-2' }} reg/s</td>
+                <td>
+                  <button type="button" class="btn-ver-estado" (click)="consultarEstadoManual(h.jobId)">
+                    Ver estado
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

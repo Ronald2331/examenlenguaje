@@ -1,0 +1,30 @@
+:root {
+  --navy: #163d47;
+  --teal: #087e80;
+  --teal-hover: #056769;
+  --pale: #f3f8f7;
+  --line: #d9e8e6;
+  --muted: #627982;
+  --text: #203c45;
+  --danger: #b53d3e;
+  --danger-hover: #922c2d;
+  --success: #1c6c43;
+  --success-bg: #edfaf0;
+  --error-bg: #fff4f1;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--pale);
+  color: var(--text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  line-height: 1.5;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
