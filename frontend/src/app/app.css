@@ -620,6 +620,22 @@ footer {
   padding: 20px;
 }
 
+.jwt-pill {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  border-radius: 20px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.jwt-pill:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
 /* Validación reactiva por campo */
 input.invalido,
 select.invalido,

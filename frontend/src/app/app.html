@@ -173,6 +173,15 @@
       </nav>
 
       <div class="header-usuario">
+        @if (tokenJwt()) {
+          <button
+            type="button"
+            class="jwt-pill"
+            (click)="copiarJwt()"
+            title="Copiar token JWT (Bearer)">
+            🔑 {{ jwtCopiado() ? 'JWT copiado' : 'Copiar JWT' }}
+          </button>
+        }
         <span class="user-pill">
           👤 {{ usuarioActual() }}
           <span class="role-badge" [class.role-admin]="esAdmin()">{{ esAdmin() ? 'ADMIN' : 'OPERADOR' }}</span>

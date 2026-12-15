@@ -31,6 +31,8 @@ export class App implements OnInit {
   usuarioActual = signal<string>('');
   rolActual = signal<string>('');
   esAdmin = computed(() => this.rolActual().toUpperCase() === 'ADMIN');
+  tokenJwt = this.authService.tokenJwt;
+  jwtCopiado = signal<boolean>(false);
   loginError = signal<string | null>(null);
 
   readonly loginForm = this.fb.group({
@@ -136,6 +138,17 @@ export class App implements OnInit {
     this.authService.cerrarSesion().subscribe({
       next: () => this.limpiarEstadoSesion(),
       error: () => this.limpiarEstadoSesion()
+    });
+  }
+
+  copiarJwt(): void {
+    const token = this.tokenJwt();
+    if (!token || typeof navigator === 'undefined' || !navigator.clipboard) {
+      return;
+    }
+    void navigator.clipboard.writeText(token).then(() => {
+      this.jwtCopiado.set(true);
+      setTimeout(() => this.jwtCopiado.set(false), 2000);
     });
   }
 

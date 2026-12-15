@@ -6,6 +6,7 @@ import edu.uio.clinicaveterinaria.dto.LoginRequest;
 import edu.uio.clinicaveterinaria.dto.RegistroRequest;
 import edu.uio.clinicaveterinaria.model.Usuario;
 import edu.uio.clinicaveterinaria.service.AuthService;
+import edu.uio.clinicaveterinaria.service.JwtService;
 import edu.uio.clinicaveterinaria.service.UsuarioDuplicadoException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -32,6 +33,7 @@ public class AuthApiServlet extends HttpServlet {
     public static final String USUARIO_SESION = "usuario";
 
     private final ObjectMapper mapper = new ObjectMapper();
+    private final JwtService jwtService = JwtService.instancia();
     private AuthService authService;
 
     @Override
@@ -45,11 +47,17 @@ public class AuthApiServlet extends HttpServlet {
         if ("/sesion".equals(path)) {
             HttpSession session = request.getSession(false);
             Object attr = session == null ? null : session.getAttribute(USUARIO_SESION);
-            if (!(attr instanceof Usuario usuario)) {
-                error(response, 401, "No hay una sesión activa");
+            if (attr instanceof Usuario usuario) {
+                escribir(response, 200, respuestaUsuario(usuario));
                 return;
             }
-            escribir(response, 200, respuestaUsuario(usuario));
+            Optional<Usuario> porJwt = JwtService.extraerBearerToken(request.getHeader("Authorization"))
+                    .flatMap(jwtService::validarYExtraerUsuario);
+            if (porJwt.isPresent()) {
+                escribir(response, 200, respuestaUsuario(porJwt.get()));
+                return;
+            }
+            error(response, 401, "No hay una sesión activa");
             return;
         }
         error(response, 404, "Endpoint de autenticación no encontrado");
@@ -125,6 +133,7 @@ public class AuthApiServlet extends HttpServlet {
     }
 
     private Map<String, String> respuestaUsuario(Usuario usuario) {
+        String token = jwtService.generarToken(usuario);
         Map<String, String> body = new LinkedHashMap<>();
         body.put("username", usuario.getUsername());
         body.put("nombre", usuario.getNombreCompleto());
@@ -132,6 +141,7 @@ public class AuthApiServlet extends HttpServlet {
         if (usuario.getCedula() != null) {
             body.put("cedula", usuario.getCedula());
         }
+        body.put("token", token);
         return body;
     }
 

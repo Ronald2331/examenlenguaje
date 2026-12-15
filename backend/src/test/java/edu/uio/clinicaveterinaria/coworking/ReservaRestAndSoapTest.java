@@ -12,6 +12,7 @@ import edu.uio.clinicaveterinaria.coworking.service.ReservaService;
 import edu.uio.clinicaveterinaria.coworking.service.ReservaServiceImpl;
 import edu.uio.clinicaveterinaria.coworking.ws.ReservaSoapEndpoint;
 import edu.uio.clinicaveterinaria.model.Usuario;
+import edu.uio.clinicaveterinaria.service.JwtService;
 import edu.uio.clinicaveterinaria.ws.SoapValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -192,6 +193,30 @@ class ReservaRestAndSoapTest {
 
         Element reqNoExiste = crearSolicitudSoap("RES-9999");
         assertThrows(SoapValidationException.class, () -> soapEndpoint.consultarReservaPorCodigo(reqNoExiste));
+    }
+
+    @Test
+    void soportaAutenticacionConJwtBearerYControlaRoles401_403_204() throws Exception {
+        JwtService jwt = JwtService.instancia();
+        String tokenVet = jwt.generarToken(new Usuario("veterinario", "", "Operador Coworking", "VETERINARIO", null));
+        String tokenAdmin = jwt.generarToken(new Usuario("admin", "", "Administrador Coworking", "ADMIN", null));
+
+        // Token inválido -> 401
+        mockMvc.perform(get("/api/v1/reservas").header("Authorization", "Bearer token.invalido.firma"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
+
+        // Token válido VETERINARIO -> 200 GET, 403 DELETE
+        mockMvc.perform(get("/api/v1/reservas").header("Authorization", "Bearer " + tokenVet))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(delete("/api/v1/reservas/1").header("Authorization", "Bearer " + tokenVet))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+
+        // Token válido ADMIN -> 204 DELETE
+        mockMvc.perform(delete("/api/v1/reservas/1").header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isNoContent());
     }
 
     private MockHttpSession crearSesion(String username, String rol) {

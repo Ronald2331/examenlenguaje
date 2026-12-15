@@ -16,4 +16,5 @@ export interface UsuarioSesion {
   nombre: string;
   rol: string;
   cedula?: string;
+  token?: string;
 }
