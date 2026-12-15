@@ -1,0 +1,191 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-12-15T15:30:00.000Z",
+  "__export_source": "insomnia.desktop.app:v2023.5.8",
+  "resources": [
+    {
+      "_id": "wrk_tema6_coworking",
+      "parentId": null,
+      "modified": 1797348600000,
+      "created": 1797348600000,
+      "name": "Tema 6 · Coworking Reservas (REST + SOAP)",
+      "description": "Colección de pruebas REST (/api/v1/reservas, /api/v1/salas) y SOAP (consultarReservaPorCodigo) incluyendo casos inválidos 400, 401, 403, 404, 409 y SOAP Fault.",
+      "scope": "collection",
+      "_type": "workspace"
+    },
+    {
+      "_id": "req_01_401_sin_login",
+      "parentId": "wrk_tema6_coworking",
+      "url": "http://localhost:8080/clinica-veterinaria/api/v1/reservas",
+      "name": "01. [401] GET Reservas sin sesión",
+      "description": "Debe devolver HTTP 401 Unauthorized con ApiError.",
+      "method": "GET",
+      "body": {},
+      "headers": [{"name": "Accept", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_02_login_vet",
+      "parentId": "wrk_tema6_coworking",
+      "url": "http://localhost:8080/clinica-veterinaria/api/auth/login",
+      "name": "02. [200] POST Login VETERINARIO (no admin)",
+      "description": "Inicia sesión con el rol no administrador para probar creación/edición y bloqueo 403 en DELETE.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"username\": \"veterinario\",\n  \"password\": \"vet123\"\n}"
+      },
+      "headers": [{"name": "Content-Type", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_03_login_admin",
+      "parentId": "wrk_tema6_coworking",
+      "url": "http://localhost:8080/clinica-veterinaria/api/auth/login",
+      "name": "03. [200] POST Login ADMIN",
+      "description": "Inicia sesión con el rol ADMIN para permitir DELETE (204).",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
+      },
+      "headers": [{"name": "Content-Type", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_04_get_salas",
+      "parentId": "wrk_tema6_coworking",
+      "url": "http://localhost:8080/clinica-veterinaria/api/v1/salas",
+      "name": "04. [200] GET Listar Salas",
+      "description": "Lista las salas de coworking con su capacidad máxima.",
+      "method": "GET",
+      "body": {},
+      "headers": [{"name": "Accept", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_05_get_reservas",
+      "parentId": "wrk_tema6_coworking",
+      "url": "http://localhost:8080/clinica-veterinaria/api/v1/reservas",
+      "name": "05. [200] GET Listar Reservas",
+      "description": "Lista todas las reservas con el nombre de la sala relacionada.",
+      "method": "GET",
+      "body": {},
+      "headers": [{"name": "Accept", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_06_get_reserva_id",
+      "parentId": "wrk_tema6_coworking",
+      "url": "http://localhost:8080/clinica-veterinaria/api/v1/reservas/1",
+      "name": "06. [200] GET Reserva por ID",
+      "method": "GET",
+      "body": {},
+      "headers": [{"name": "Accept", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_07_get_reserva_404",
+      "parentId": "wrk_tema6_coworking",
+      "url": "http://localhost:8080/clinica-veterinaria/api/v1/reservas/9999",
+      "name": "07. [404] GET Reserva inexistente",
+      "method": "GET",
+      "body": {},
+      "headers": [{"name": "Accept", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_08_post_valido_201",
+      "parentId": "wrk_tema6_coworking",
+      "url": "http://localhost:8080/clinica-veterinaria/api/v1/reservas",
+      "name": "08. [201] POST Crear Reserva válida (+ Location)",
+      "description": "Crea la reserva RES-0006 en Sala Pichincha (capacidad 4) para 3 personas.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"codigo\": \"RES-0006\",\n  \"responsable\": \"Elena Vargas\",\n  \"fecha\": \"2026-12-22\",\n  \"personas\": 3,\n  \"valor\": 55.00,\n  \"estado\": \"CONFIRMADA\",\n  \"salaId\": 1\n}"
+      },
+      "headers": [{"name": "Content-Type", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_09_post_invalido_400",
+      "parentId": "wrk_tema6_coworking",
+      "url": "http://localhost:8080/clinica-veterinaria/api/v1/reservas",
+      "name": "09. [400] POST Bean Validation fallida",
+      "description": "Código fuera de patrón, personas <= 0, valor negativo, estado inválido.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"codigo\": \"MALO\",\n  \"responsable\": \"A\",\n  \"fecha\": \"2026-12-22\",\n  \"personas\": 0,\n  \"valor\": -10.00,\n  \"estado\": \"PENDIENTE\",\n  \"salaId\": 1\n}"
+      },
+      "headers": [{"name": "Content-Type", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_10_post_regla_409",
+      "parentId": "wrk_tema6_coworking",
+      "url": "http://localhost:8080/clinica-veterinaria/api/v1/reservas",
+      "name": "10. [409] POST Supera capacidad de la sala",
+      "description": "Regla de negocio: Sala Pichincha tiene capacidad 4; enviar 10 personas debe retornar 409 Conflict.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"codigo\": \"RES-0007\",\n  \"responsable\": \"Pedro Salazar\",\n  \"fecha\": \"2026-12-22\",\n  \"personas\": 10,\n  \"valor\": 90.00,\n  \"estado\": \"CONFIRMADA\",\n  \"salaId\": 1\n}"
+      },
+      "headers": [{"name": "Content-Type", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_11_put_actualizar_200",
+      "parentId": "wrk_tema6_coworking",
+      "url": "http://localhost:8080/clinica-veterinaria/api/v1/reservas/6",
+      "name": "11. [200] PUT Actualizar Reserva",
+      "method": "PUT",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"codigo\": \"RES-0006\",\n  \"responsable\": \"Elena Vargas\",\n  \"fecha\": \"2026-12-23\",\n  \"personas\": 6,\n  \"valor\": 70.00,\n  \"estado\": \"CANCELADA\",\n  \"salaId\": 2\n}"
+      },
+      "headers": [{"name": "Content-Type", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_12_delete_403_o_204",
+      "parentId": "wrk_tema6_coworking",
+      "url": "http://localhost:8080/clinica-veterinaria/api/v1/reservas/6",
+      "name": "12. [403 / 204] DELETE Reserva por ID",
+      "description": "Con sesión VETERINARIO devuelve 403; con sesión ADMIN devuelve 204 No Content.",
+      "method": "DELETE",
+      "body": {},
+      "headers": [],
+      "_type": "request"
+    },
+    {
+      "_id": "req_13_soap_valido",
+      "parentId": "wrk_tema6_coworking",
+      "url": "http://localhost:8080/clinica-veterinaria/ws",
+      "name": "13. [SOAP 200] consultarReservaPorCodigo existente (RES-0001)",
+      "method": "POST",
+      "body": {
+        "mimeType": "text/xml",
+        "text": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:ws=\"http://uio.edu/clinicaveterinaria/coworking/ws\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <ws:consultarReservaPorCodigoRequest>\n      <ws:codigo>RES-0001</ws:codigo>\n    </ws:consultarReservaPorCodigoRequest>\n  </soapenv:Body>\n</soapenv:Envelope>"
+      },
+      "headers": [{"name": "Content-Type", "value": "text/xml; charset=utf-8"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_14_soap_fault",
+      "parentId": "wrk_tema6_coworking",
+      "url": "http://localhost:8080/clinica-veterinaria/ws",
+      "name": "14. [SOAP Fault] consultarReservaPorCodigo inexistente (RES-9999)",
+      "method": "POST",
+      "body": {
+        "mimeType": "text/xml",
+        "text": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:ws=\"http://uio.edu/clinicaveterinaria/coworking/ws\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <ws:consultarReservaPorCodigoRequest>\n      <ws:codigo>RES-9999</ws:codigo>\n    </ws:consultarReservaPorCodigoRequest>\n  </soapenv:Body>\n</soapenv:Envelope>"
+      },
+      "headers": [{"name": "Content-Type", "value": "text/xml; charset=utf-8"}],
+      "_type": "request"
+    }
+  ]
+}
