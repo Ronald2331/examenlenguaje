@@ -4,6 +4,7 @@ import edu.uio.clinicaveterinaria.dto.EstadoImportacionCsv;
 import edu.uio.clinicaveterinaria.dto.TablaCsvInfo;
 import edu.uio.clinicaveterinaria.model.Usuario;
 import edu.uio.clinicaveterinaria.service.CsvImportService;
+import edu.uio.clinicaveterinaria.service.JwtService;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -23,7 +24,7 @@ import java.util.Map;
 
 /**
  * Controlador REST para la carga masiva de archivos CSV hacia PostgreSQL.
- * Rutas bajo /clinica-veterinaria/api/csv:
+ * Rutas bajo /biblioteca/api/csv:
  *  - GET  /api/csv/tablas
  *  - POST /api/csv/importar
  *  - GET  /api/csv/estado/{jobId}
@@ -41,7 +42,7 @@ public class CsvImportController {
 
     @GetMapping("/tablas")
     public ResponseEntity<?> listarTablas(HttpServletRequest request) {
-        if (!tieneSesion(request)) {
+        if (!tieneSesionOJwt(request)) {
             return noAutorizado();
         }
         List<TablaCsvInfo> tablas = obtenerServicio().listarTablas();
@@ -53,7 +54,7 @@ public class CsvImportController {
             @RequestParam("tabla") String tabla,
             @RequestParam("archivo") MultipartFile archivo,
             HttpServletRequest request) {
-        if (!tieneSesion(request)) {
+        if (!tieneSesionOJwt(request)) {
             return noAutorizado();
         }
         if (archivo == null || archivo.isEmpty()) {
@@ -75,7 +76,7 @@ public class CsvImportController {
 
     @GetMapping("/estado/{jobId}")
     public ResponseEntity<?> estado(@PathVariable String jobId, HttpServletRequest request) {
-        if (!tieneSesion(request)) {
+        if (!tieneSesionOJwt(request)) {
             return noAutorizado();
         }
         EstadoImportacionCsv estado = obtenerServicio().obtenerEstado(jobId);
@@ -88,7 +89,7 @@ public class CsvImportController {
 
     @GetMapping("/historial")
     public ResponseEntity<?> historial(HttpServletRequest request) {
-        if (!tieneSesion(request)) {
+        if (!tieneSesionOJwt(request)) {
             return noAutorizado();
         }
         return ResponseEntity.ok(obtenerServicio().listarHistorial());
@@ -98,14 +99,19 @@ public class CsvImportController {
         return (CsvImportService) servletContext.getAttribute("csvImportService");
     }
 
-    private boolean tieneSesion(HttpServletRequest request) {
+    private boolean tieneSesionOJwt(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         Object attr = session == null ? null : session.getAttribute(AuthApiServlet.USUARIO_SESION);
-        return attr instanceof Usuario;
+        if (attr instanceof Usuario) {
+            return true;
+        }
+        return JwtService.extraerBearerToken(request.getHeader("Authorization"))
+                .flatMap(JwtService.instancia()::validarYExtraerUsuario)
+                .isPresent();
     }
 
     private ResponseEntity<Map<String, String>> noAutorizado() {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(Map.of("mensaje", "No autorizado (401): inicia sesión para usar la carga masiva CSV."));
+                .body(Map.of("mensaje", "No autorizado (401): inicia sesión o envía JWT para usar la carga masiva CSV."));
     }
 }

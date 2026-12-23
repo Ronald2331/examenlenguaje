@@ -16,9 +16,10 @@ Módulo implementado sobre el proyecto base **Clínica Veterinaria** (Spring Boo
   - `ws/`: `PrestamoSoapEndpoint` (`consultarPrestamoPorCodigo`) + `wsdl/prestamos.xsd`
   - `config/`: `BibliotecaConfig` (inyección por constructor y alias `?wsdl`)
 - **Ruta nueva en frontend Angular:** `/prestamos` (`frontend/src/app/prestamos/` + `app.routes.ts`).
-- **Colecciones de prueba:**
+- **Colecciones de prueba y CSV:**
   - REST + SOAP en Insomnia: [`evidencias/Insomnia_Biblioteca.json`](evidencias/Insomnia_Biblioteca.json)
   - SOAP en SoapUI: [`evidencias/SoapUI_Biblioteca.xml`](evidencias/SoapUI_Biblioteca.xml)
+  - Carga masiva CSV de ejemplo: [`evidencias/libros_ejemplo.csv`](evidencias/libros_ejemplo.csv), [`evidencias/prestamos_ejemplo.csv`](evidencias/prestamos_ejemplo.csv) y [`evidencias/prestamos_errores_ejemplo.csv`](evidencias/prestamos_errores_ejemplo.csv)
 
 ---
 

@@ -1,0 +1,5 @@
+codigo,lector,cedula,fecha_prestamo,dias,valor,estado,libro_id
+PRE-0011,Valeria Quishpe,1710034065,2026-12-23,5,0.00,ACTIVO,2
+MALO,A,123,2026-12-23,0,-5,PENDIENTE,2
+PRE-0012,Pedro Salazar,0926687856,2026-12-23,7,0.00,ACTIVO,1
+PRE-0011,Valeria Quishpe,1710034065,2026-12-23,5,0.00,ACTIVO,2

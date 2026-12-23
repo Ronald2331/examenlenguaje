@@ -17,7 +17,7 @@ export class CsvImportComponent implements OnInit, OnDestroy {
   importacionFinalizada = output<void>();
 
   tablas = signal<TablaCsvInfo[]>([]);
-  tablaSeleccionada = signal<string>('consulta_veterinaria');
+  tablaSeleccionada = signal<string>('prestamo');
   archivoSeleccionado = signal<File | null>(null);
   nombreArchivo = signal<string>('');
   tamanoArchivoTexto = signal<string>('');

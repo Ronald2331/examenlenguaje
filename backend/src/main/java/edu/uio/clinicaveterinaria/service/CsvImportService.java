@@ -3,19 +3,25 @@ package edu.uio.clinicaveterinaria.service;
 import edu.uio.clinicaveterinaria.dto.ErrorImportacionCsv;
 import edu.uio.clinicaveterinaria.dto.EstadoImportacionCsv;
 import edu.uio.clinicaveterinaria.dto.TablaCsvInfo;
+
 import javax.sql.DataSource;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Savepoint;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -34,16 +40,17 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * Servicio de carga masiva CSV para PostgreSQL con procesamiento por lotes (JDBC Batch),
  * seguimiento en tiempo real y notificación detallada por número de fila.
+ * Soporta tablas de Biblioteca (prestamo, libro) y usuarios.
  */
 public class CsvImportService {
 
-    public static final String TABLA_CONSULTAS = "consulta_veterinaria";
+    public static final String TABLA_PRESTAMOS = "prestamo";
+    public static final String TABLA_LIBROS = "libro";
     public static final String TABLA_USUARIOS = "usuarios";
 
     private static final int TAMANO_LOTE = 500;
     private static final int MAX_ERRORES_DETALLE = 300;
     private static final int MAX_HISTORIAL = 20;
-    private static final List<String> ESPECIES = List.of("Perro", "Gato", "Ave", "Conejo", "Otro");
 
     private final DataSource dataSource;
     private final PasswordHasher passwordHasher = new PasswordHasher();
@@ -62,10 +69,15 @@ public class CsvImportService {
     public List<TablaCsvInfo> listarTablas() {
         return List.of(
                 new TablaCsvInfo(
-                        TABLA_CONSULTAS,
-                        "Consultas médicas veterinarias (mascota, dueno, especie, motivo)",
-                        List.of("mascota", "dueno", "especie", "motivo"),
-                        contarRegistros(TABLA_CONSULTAS)),
+                        TABLA_PRESTAMOS,
+                        "Préstamos de libros (codigo, lector, cedula, fecha_prestamo, dias, valor, estado, libro_id)",
+                        List.of("codigo", "lector", "cedula", "fecha_prestamo", "dias", "valor", "estado", "libro_id"),
+                        contarRegistros(TABLA_PRESTAMOS)),
+                new TablaCsvInfo(
+                        TABLA_LIBROS,
+                        "Catálogo de libros de la biblioteca (titulo, autor, ejemplares)",
+                        List.of("titulo", "autor", "ejemplares"),
+                        contarRegistros(TABLA_LIBROS)),
                 new TablaCsvInfo(
                         TABLA_USUARIOS,
                         "Usuarios del sistema con cédula ecuatoriana (username, password_hash, nombre_completo, cedula, rol)",
@@ -75,9 +87,9 @@ public class CsvImportService {
     }
 
     public EstadoImportacionCsv iniciarImportacion(String tabla, String nombreArchivo, InputStream csvStream) {
-        if (tabla == null || (!TABLA_CONSULTAS.equals(tabla) && !TABLA_USUARIOS.equals(tabla))) {
+        if (tabla == null || (!TABLA_PRESTAMOS.equals(tabla) && !TABLA_LIBROS.equals(tabla) && !TABLA_USUARIOS.equals(tabla))) {
             throw new IllegalArgumentException(
-                    "Tabla no válida. Seleccione 'consulta_veterinaria' o 'usuarios'.");
+                    "Tabla no válida. Seleccione 'prestamo', 'libro' o 'usuarios'.");
         }
         if (nombreArchivo == null || !nombreArchivo.toLowerCase(Locale.ROOT).endsWith(".csv")) {
             throw new IllegalArgumentException("El archivo debe tener extensión .csv.");
@@ -85,7 +97,7 @@ public class CsvImportService {
 
         Path archivoTemporal = null;
         try {
-            archivoTemporal = Files.createTempFile("clinica-csv-", ".csv");
+            archivoTemporal = Files.createTempFile("biblioteca-csv-", ".csv");
             Files.copy(csvStream, archivoTemporal, StandardCopyOption.REPLACE_EXISTING);
 
             EncabezadoInfo info = inspeccionarArchivo(archivoTemporal, tabla);
@@ -168,9 +180,12 @@ public class CsvImportService {
             }
         }
 
-        if (TABLA_CONSULTAS.equals(tabla)) {
-            List<String> requeridas = List.of("mascota", "dueno", "especie", "motivo");
-            verificarColumnas(mapa, requeridas, tabla);
+        if (TABLA_PRESTAMOS.equals(tabla)) {
+            verificarColumnas(mapa,
+                    List.of("codigo", "lector", "cedula", "fecha_prestamo", "dias", "valor", "estado", "libro_id"),
+                    tabla);
+        } else if (TABLA_LIBROS.equals(tabla)) {
+            verificarColumnas(mapa, List.of("titulo", "autor", "ejemplares"), tabla);
         } else {
             List<String> requeridas = new ArrayList<>(List.of("username", "nombre_completo", "cedula", "rol"));
             verificarColumnas(mapa, requeridas, tabla);
@@ -196,8 +211,10 @@ public class CsvImportService {
         job.inicioNanos = System.nanoTime();
         try (Connection connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
-            if (TABLA_CONSULTAS.equals(job.tabla)) {
-                importarConsultas(job, ruta, indices, connection);
+            if (TABLA_PRESTAMOS.equals(job.tabla)) {
+                importarPrestamos(job, ruta, indices, connection);
+            } else if (TABLA_LIBROS.equals(job.tabla)) {
+                importarLibros(job, ruta, indices, connection);
             } else {
                 importarUsuarios(job, ruta, indices, connection);
             }
@@ -209,12 +226,11 @@ public class CsvImportService {
         }
     }
 
-    private void importarConsultas(JobState job, Path ruta, Map<String, Integer> indices, Connection connection)
+    private void importarLibros(JobState job, Path ruta, Map<String, Integer> indices, Connection connection)
             throws IOException, SQLException {
-        Map<String, Long> especiesPorNombre = cargarMapaEspecies(connection);
-        String sql = "INSERT INTO consulta_veterinaria (mascota, dueno, especie, especie_id, motivo) VALUES (?, ?, ?, ?, ?)";
-        Set<String> clavesArchivo = new HashSet<>();
-        List<FilaValidada<ConsultaCsvRow>> lote = new ArrayList<>(TAMANO_LOTE);
+        String sql = "INSERT INTO libro (titulo, autor, ejemplares) VALUES (?, ?, ?)";
+        Set<String> titulosArchivo = new HashSet<>();
+        List<FilaValidada<LibroCsvRow>> lote = new ArrayList<>(TAMANO_LOTE);
 
         try (BufferedReader reader = Files.newBufferedReader(ruta, StandardCharsets.UTF_8);
              PreparedStatement ps = connection.prepareStatement(sql)) {
@@ -236,57 +252,23 @@ public class CsvImportService {
 
                 try {
                     List<String> cols = CsvParser.parseLine(linea);
-                    String mascota = validarTextoConsulta(obtenerCampo(cols, indices, "mascota"),
-                            "El nombre de la mascota es obligatorio", 60);
-                    String dueno = validarTextoConsulta(obtenerCampo(cols, indices, "dueno"),
-                            "El nombre del dueño es obligatorio", 80);
-                    String especieRaw = validarTextoConsulta(obtenerCampo(cols, indices, "especie"),
-                            "La especie es obligatoria", 30);
-                    String motivo = validarTextoConsulta(obtenerCampo(cols, indices, "motivo"),
-                            "El motivo es obligatorio", 250);
+                    String titulo = validarTexto(obtenerCampo(cols, indices, "titulo"),
+                            "El título del libro es obligatorio.", 2, 120);
+                    String autor = validarTexto(obtenerCampo(cols, indices, "autor"),
+                            "El autor del libro es obligatorio.", 2, 100);
+                    int ejemplares = parsearEnteroRango(obtenerCampo(cols, indices, "ejemplares"),
+                            "ejemplares", 1, 30);
 
-                    if (!mascota.matches("[\\p{L}0-9][\\p{L}0-9 .'-]*")) {
-                        throw new IllegalArgumentException("El nombre de la mascota contiene caracteres no válidos.");
-                    }
-                    if (!dueno.matches("[\\p{L}][\\p{L} .'-]+")) {
-                        throw new IllegalArgumentException("El nombre del dueño debe contener solo letras y espacios.");
-                    }
-                    String especie = ESPECIES.stream()
-                            .filter(s -> s.equalsIgnoreCase(especieRaw))
-                            .findFirst()
-                            .orElseThrow(() -> new IllegalArgumentException(
-                                    "Especie inválida ('" + especieRaw + "'). Use: Perro, Gato, Ave, Conejo u Otro."));
-                    if (motivo.length() < 5) {
-                        throw new IllegalArgumentException("El motivo debe tener al menos 5 caracteres.");
-                    }
-
-                    String clave = mascota.toLowerCase(Locale.ROOT) + "\0"
-                            + dueno.toLowerCase(Locale.ROOT) + "\0"
-                            + especie.toLowerCase(Locale.ROOT) + "\0"
-                            + motivo.toLowerCase(Locale.ROOT);
-                    if (!clavesArchivo.add(clave)) {
+                    if (!titulosArchivo.add(titulo.toLowerCase(Locale.ROOT))) {
                         job.registrarError(numFila, "DUPLICADO",
-                                "Registro duplicado dentro del mismo archivo CSV.", linea);
+                                "Título de libro duplicado dentro del mismo archivo CSV: " + titulo, linea);
                         job.procesados.incrementAndGet();
                         continue;
                     }
 
-                    Long especieId = especiesPorNombre.get(especie.toLowerCase(Locale.ROOT));
-                    if (especieId == null) {
-                        throw new IllegalArgumentException(
-                                "La especie '" + especie + "' no está registrada en la tabla especies.");
-                    }
-
-                    lote.add(new FilaValidada<>(numFila, linea,
-                            new ConsultaCsvRow(mascota, dueno, especie, especieId, motivo)));
+                    lote.add(new FilaValidada<>(numFila, linea, new LibroCsvRow(titulo, autor, ejemplares)));
                     if (lote.size() >= TAMANO_LOTE) {
-                        ejecutarLoteConRespaldo(job, connection, ps, lote, (stmt, d) -> {
-                            stmt.setString(1, d.mascota());
-                            stmt.setString(2, d.dueno());
-                            stmt.setString(3, d.especie());
-                            stmt.setLong(4, d.especieId());
-                            stmt.setString(5, d.motivo());
-                        });
+                        ejecutarLoteLibros(job, connection, ps, lote);
                     }
                 } catch (IllegalArgumentException e) {
                     job.registrarError(numFila, "FORMATO", e.getMessage(), linea);
@@ -294,29 +276,193 @@ public class CsvImportService {
                 }
             }
             if (!lote.isEmpty()) {
-                ejecutarLoteConRespaldo(job, connection, ps, lote, (stmt, d) -> {
-                    stmt.setString(1, d.mascota());
-                    stmt.setString(2, d.dueno());
-                    stmt.setString(3, d.especie());
-                    stmt.setLong(4, d.especieId());
-                    stmt.setString(5, d.motivo());
-                });
+                ejecutarLoteLibros(job, connection, ps, lote);
             }
         }
     }
 
-    private Map<String, Long> cargarMapaEspecies(Connection connection) throws SQLException {
-        Map<String, Long> mapa = new HashMap<>();
-        try (PreparedStatement ps = connection.prepareStatement("SELECT id, nombre FROM especies");
+    private void ejecutarLoteLibros(
+            JobState job,
+            Connection connection,
+            PreparedStatement ps,
+            List<FilaValidada<LibroCsvRow>> lote) throws SQLException {
+        ejecutarLoteConRespaldo(job, connection, ps, lote, (stmt, d) -> {
+            stmt.setString(1, d.titulo());
+            stmt.setString(2, d.autor());
+            stmt.setInt(3, d.ejemplares());
+        });
+    }
+
+    private void importarPrestamos(JobState job, Path ruta, Map<String, Integer> indices, Connection connection)
+            throws IOException, SQLException {
+        Map<Long, Integer> ejemplaresPorLibro = cargarEjemplaresLibros(connection);
+        Map<Long, Integer> activosPorLibro = cargarActivosPorLibro(connection);
+        String sql = "INSERT INTO prestamo (codigo, lector, cedula, fecha_prestamo, dias, valor, estado, libro_id) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        Set<String> codigosArchivo = new HashSet<>();
+        List<FilaValidada<PrestamoCsvRow>> lote = new ArrayList<>(TAMANO_LOTE);
+
+        try (BufferedReader reader = Files.newBufferedReader(ruta, StandardCharsets.UTF_8);
+             PreparedStatement ps = connection.prepareStatement(sql)) {
+            boolean headerLeido = false;
+            int numFila = 0;
+            String linea;
+            while ((linea = reader.readLine()) != null) {
+                numFila++;
+                if (numFila == 1) {
+                    linea = CsvParser.limpiarBom(linea);
+                }
+                if (linea.isBlank()) {
+                    continue;
+                }
+                if (!headerLeido) {
+                    headerLeido = true;
+                    continue;
+                }
+
+                try {
+                    List<String> cols = CsvParser.parseLine(linea);
+                    String codigo = validarTexto(obtenerCampo(cols, indices, "codigo"),
+                            "El código es obligatorio.", 4, 20).toUpperCase(Locale.ROOT);
+                    if (!codigo.matches("^PRE-[0-9]{4}$")) {
+                        throw new IllegalArgumentException("El código debe cumplir el formato PRE-0001.");
+                    }
+
+                    String lector = validarTexto(obtenerCampo(cols, indices, "lector"),
+                            "El lector es obligatorio.", 2, 100);
+                    if (!lector.matches("^[\\p{L}][\\p{L} .'-]+$")) {
+                        throw new IllegalArgumentException("El lector solo debe contener letras y espacios.");
+                    }
+
+                    String cedula = obtenerCampo(cols, indices, "cedula").strip();
+                    if (!cedula.matches("^[0-9]{10}$")) {
+                        throw new IllegalArgumentException("La cédula debe tener exactamente 10 dígitos.");
+                    }
+
+                    LocalDate fecha;
+                    try {
+                        fecha = LocalDate.parse(obtenerCampo(cols, indices, "fecha_prestamo").strip());
+                    } catch (DateTimeParseException e) {
+                        throw new IllegalArgumentException("La fecha_prestamo debe tener formato YYYY-MM-DD.");
+                    }
+
+                    int dias = parsearEnteroRango(obtenerCampo(cols, indices, "dias"), "dias", 1, 30);
+
+                    BigDecimal valor;
+                    try {
+                        valor = new BigDecimal(obtenerCampo(cols, indices, "valor").strip())
+                                .setScale(2, RoundingMode.HALF_UP);
+                    } catch (NumberFormatException e) {
+                        throw new IllegalArgumentException("El campo 'valor' debe ser numérico.");
+                    }
+                    if (valor.compareTo(BigDecimal.ZERO) < 0) {
+                        throw new IllegalArgumentException("El valor no puede ser negativo.");
+                    }
+
+                    String estado = obtenerCampo(cols, indices, "estado").strip().toUpperCase(Locale.ROOT);
+                    if (!"ACTIVO".equals(estado) && !"DEVUELTO".equals(estado)) {
+                        throw new IllegalArgumentException("El estado debe ser ACTIVO o DEVUELTO.");
+                    }
+
+                    long libroId;
+                    try {
+                        libroId = Long.parseLong(obtenerCampo(cols, indices, "libro_id").strip());
+                    } catch (NumberFormatException e) {
+                        throw new IllegalArgumentException("El campo 'libro_id' debe ser un número entero.");
+                    }
+
+                    Integer maxEjemplares = ejemplaresPorLibro.get(libroId);
+                    if (maxEjemplares == null) {
+                        throw new IllegalArgumentException("No existe un libro con libro_id = " + libroId + ".");
+                    }
+
+                    if (!codigosArchivo.add(codigo)) {
+                        job.registrarError(numFila, "DUPLICADO",
+                                "Código duplicado dentro del mismo archivo CSV: " + codigo, linea);
+                        job.procesados.incrementAndGet();
+                        continue;
+                    }
+
+                    if ("ACTIVO".equals(estado)) {
+                        int activosActuales = activosPorLibro.getOrDefault(libroId, 0);
+                        if (activosActuales >= maxEjemplares) {
+                            job.registrarError(numFila, "REGLA_NEGOCIO",
+                                    "El libro ID " + libroId + " ya no tiene ejemplares disponibles ("
+                                            + activosActuales + "/" + maxEjemplares + " ACTIVOS).",
+                                    linea);
+                            job.procesados.incrementAndGet();
+                            continue;
+                        }
+                        activosPorLibro.put(libroId, activosActuales + 1);
+                    }
+
+                    lote.add(new FilaValidada<>(numFila, linea,
+                            new PrestamoCsvRow(codigo, lector, cedula, fecha, dias, valor, estado, libroId)));
+                    if (lote.size() >= TAMANO_LOTE) {
+                        ejecutarLotePrestamos(job, connection, ps, lote);
+                    }
+                } catch (IllegalArgumentException e) {
+                    job.registrarError(numFila, "FORMATO", e.getMessage(), linea);
+                    job.procesados.incrementAndGet();
+                }
+            }
+            if (!lote.isEmpty()) {
+                ejecutarLotePrestamos(job, connection, ps, lote);
+            }
+        }
+    }
+
+    private void ejecutarLotePrestamos(
+            JobState job,
+            Connection connection,
+            PreparedStatement ps,
+            List<FilaValidada<PrestamoCsvRow>> lote) throws SQLException {
+        ejecutarLoteConRespaldo(job, connection, ps, lote, (stmt, d) -> {
+            stmt.setString(1, d.codigo());
+            stmt.setString(2, d.lector());
+            stmt.setString(3, d.cedula());
+            stmt.setDate(4, Date.valueOf(d.fechaPrestamo()));
+            stmt.setInt(5, d.dias());
+            stmt.setBigDecimal(6, d.valor());
+            stmt.setString(7, d.estado());
+            stmt.setLong(8, d.libroId());
+        });
+    }
+
+    private Map<Long, Integer> cargarEjemplaresLibros(Connection connection) throws SQLException {
+        Map<Long, Integer> mapa = new HashMap<>();
+        try (PreparedStatement ps = connection.prepareStatement("SELECT id, ejemplares FROM libro");
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                mapa.put(rs.getString("nombre").strip().toLowerCase(Locale.ROOT), rs.getLong("id"));
+                mapa.put(rs.getLong("id"), rs.getInt("ejemplares"));
             }
         }
         return mapa;
     }
 
-    private record ConsultaCsvRow(String mascota, String dueno, String especie, Long especieId, String motivo) { }
+    private Map<Long, Integer> cargarActivosPorLibro(Connection connection) throws SQLException {
+        Map<Long, Integer> mapa = new HashMap<>();
+        String sql = "SELECT libro_id, COUNT(*) AS total FROM prestamo WHERE estado = 'ACTIVO' GROUP BY libro_id";
+        try (PreparedStatement ps = connection.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                mapa.put(rs.getLong("libro_id"), rs.getInt("total"));
+            }
+        }
+        return mapa;
+    }
+
+    private record LibroCsvRow(String titulo, String autor, int ejemplares) { }
+
+    private record PrestamoCsvRow(
+            String codigo,
+            String lector,
+            String cedula,
+            LocalDate fechaPrestamo,
+            int dias,
+            BigDecimal valor,
+            String estado,
+            long libroId) { }
 
     private void importarUsuarios(JobState job, Path ruta, Map<String, Integer> indices, Connection connection)
             throws IOException, SQLException {
@@ -397,13 +543,7 @@ public class CsvImportService {
                     lote.add(new FilaValidada<>(numFila, linea,
                             new String[]{username, passwordHash, nombre, cedula, rolRaw}));
                     if (lote.size() >= TAMANO_LOTE) {
-                        ejecutarLoteConRespaldo(job, connection, ps, lote, (stmt, d) -> {
-                            stmt.setString(1, d[0]);
-                            stmt.setString(2, d[1]);
-                            stmt.setString(3, d[2]);
-                            stmt.setString(4, d[3]);
-                            stmt.setString(5, d[4]);
-                        });
+                        ejecutarLoteUsuarios(job, connection, ps, lote);
                     }
                 } catch (IllegalArgumentException e) {
                     job.registrarError(numFila, "FORMATO", e.getMessage(), linea);
@@ -411,15 +551,23 @@ public class CsvImportService {
                 }
             }
             if (!lote.isEmpty()) {
-                ejecutarLoteConRespaldo(job, connection, ps, lote, (stmt, d) -> {
-                    stmt.setString(1, d[0]);
-                    stmt.setString(2, d[1]);
-                    stmt.setString(3, d[2]);
-                    stmt.setString(4, d[3]);
-                    stmt.setString(5, d[4]);
-                });
+                ejecutarLoteUsuarios(job, connection, ps, lote);
             }
         }
+    }
+
+    private void ejecutarLoteUsuarios(
+            JobState job,
+            Connection connection,
+            PreparedStatement ps,
+            List<FilaValidada<String[]>> lote) throws SQLException {
+        ejecutarLoteConRespaldo(job, connection, ps, lote, (stmt, d) -> {
+            stmt.setString(1, d[0]);
+            stmt.setString(2, d[1]);
+            stmt.setString(3, d[2]);
+            stmt.setString(4, d[3]);
+            stmt.setString(5, d[4]);
+        });
     }
 
     private <T> void ejecutarLoteConRespaldo(
@@ -471,6 +619,12 @@ public class CsvImportService {
 
     private String describirDuplicadoBd(SQLException e) {
         String msg = e.getMessage() == null ? "" : e.getMessage().toLowerCase(Locale.ROOT);
+        if (msg.contains("codigo")) {
+            return "Registro duplicado: el código de préstamo ya existe en la base de datos.";
+        }
+        if (msg.contains("titulo")) {
+            return "Registro duplicado: el título del libro ya existe en la base de datos.";
+        }
         if (msg.contains("cedula")) {
             return "Registro duplicado: la cédula ya existe en la base de datos.";
         }
@@ -495,15 +649,30 @@ public class CsvImportService {
         return cols.get(idx);
     }
 
-    private String validarTextoConsulta(String valor, String mensajeObligatorio, int maxLen) {
+    private String validarTexto(String valor, String mensajeObligatorio, int minLen, int maxLen) {
         if (valor == null || valor.isBlank()) {
             throw new IllegalArgumentException(mensajeObligatorio);
         }
         String limpio = valor.strip().replaceAll("\\s+", " ");
+        if (limpio.length() < minLen) {
+            throw new IllegalArgumentException("El campo debe tener al menos " + minLen + " caracteres.");
+        }
         if (limpio.length() > maxLen) {
             throw new IllegalArgumentException("El campo excede el máximo de " + maxLen + " caracteres.");
         }
         return limpio;
+    }
+
+    private int parsearEnteroRango(String raw, String campo, int min, int max) {
+        try {
+            int val = Integer.parseInt(raw.strip());
+            if (val < min || val > max) {
+                throw new IllegalArgumentException("El campo '" + campo + "' debe estar entre " + min + " y " + max + ".");
+            }
+            return val;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("El campo '" + campo + "' debe ser un número entero.");
+        }
     }
 
     private long contarRegistros(String tabla) {
