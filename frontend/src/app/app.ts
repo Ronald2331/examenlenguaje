@@ -224,8 +224,8 @@ export class App implements OnInit {
   private aplicarSesion(usuario: UsuarioSesion): void {
     const rolUpper = (usuario.rol || 'VETERINARIO').toUpperCase();
     let nombreVisible = usuario.nombre || usuario.username;
-    if (/cl[ií]nica|veterinari/i.test(nombreVisible)) {
-      nombreVisible = rolUpper === 'ADMIN' ? 'Administrador Coworking' : 'Operador Coworking';
+    if (/cl[ií]nica|veterinari|coworking/i.test(nombreVisible)) {
+      nombreVisible = rolUpper === 'ADMIN' ? 'Administrador Biblioteca' : 'Operador Biblioteca';
     }
     this.usuarioActual.set(nombreVisible);
     this.rolActual.set(rolUpper);

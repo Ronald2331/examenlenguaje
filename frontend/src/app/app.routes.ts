@@ -1,8 +1,8 @@
 import { Routes } from '@angular/router';
-import { ReservasComponent } from './reservas/reservas.component';
+import { PrestamosComponent } from './prestamos/prestamos.component';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'reservas', pathMatch: 'full' },
-  { path: 'reservas', component: ReservasComponent },
-  { path: '**', redirectTo: 'reservas' }
+  { path: '', redirectTo: 'prestamos', pathMatch: 'full' },
+  { path: 'prestamos', component: PrestamosComponent },
+  { path: '**', redirectTo: 'prestamos' }
 ];

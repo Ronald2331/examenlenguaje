@@ -1,0 +1,284 @@
+<div class="role-banner" [class.role-banner-admin]="esAdmin()">
+  @if (esAdmin()) {
+    <span>👑 Sesión <strong>ADMIN</strong>: CRUD completo de préstamos de biblioteca (incluye eliminar).</span>
+  } @else {
+    <span>👤 Sesión estándar: puedes listar, crear y editar préstamos. Eliminar está restringido (HTTP 403).</span>
+    <button type="button" class="btn-probar-403" (click)="probarBloqueoEliminar()">
+      🛡 Probar bloqueo DELETE (403)
+    </button>
+  }
+</div>
+
+@if (mensajeExito()) {
+  <div class="aviso exito">
+    <span>✔ {{ mensajeExito() }}</span>
+    <button type="button" class="btn-cerrar" (click)="mensajeExito.set(null)">✕</button>
+  </div>
+}
+
+@if (mensajeError()) {
+  <div class="aviso error">
+    <span>⚠ {{ mensajeError() }}</span>
+    <button type="button" class="btn-cerrar" (click)="mensajeError.set(null)">✕</button>
+  </div>
+}
+
+<!-- Formulario Reactivo Crear / Editar Préstamo -->
+<section class="seccion">
+  <div class="seccion-cabecera">
+    <h2>{{ idEditando() !== null ? '✏ Editar Préstamo #' + idEditando() : '📚 Nuevo Préstamo de Libro' }}</h2>
+    <p class="ayuda">
+      Completa todos los campos. El backend valida formato (400) y disponibilidad de ejemplares en estado ACTIVO (409).
+    </p>
+  </div>
+
+  <form [formGroup]="prestamoForm" (ngSubmit)="guardar()" novalidate>
+    <div class="campos">
+      <div class="campo">
+        <label for="preCodigo">Código *</label>
+        <input
+          id="preCodigo"
+          type="text"
+          placeholder="PRE-0006"
+          formControlName="codigo"
+          [class.invalido]="tieneErrorCampo(prestamoForm, 'codigo')"
+          maxlength="20">
+        @if (obtenerErrorCampo(prestamoForm, 'codigo'); as err) {
+          <span class="campo-error">{{ err }}</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="preLector">Lector *</label>
+        <input
+          id="preLector"
+          type="text"
+          placeholder="Ej. Ana Lucia Gomez"
+          formControlName="lector"
+          [class.invalido]="tieneErrorCampo(prestamoForm, 'lector')"
+          maxlength="100">
+        @if (obtenerErrorCampo(prestamoForm, 'lector'); as err) {
+          <span class="campo-error">{{ err }}</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="preCedula">Cédula (10 dígitos) *</label>
+        <input
+          id="preCedula"
+          type="text"
+          placeholder="1710034065"
+          formControlName="cedula"
+          (input)="soloDigitosCedula($event)"
+          [class.invalido]="tieneErrorCampo(prestamoForm, 'cedula')"
+          maxlength="10"
+          inputmode="numeric">
+        @if (obtenerErrorCampo(prestamoForm, 'cedula'); as err) {
+          <span class="campo-error">{{ err }}</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="preLibroId">Libro *</label>
+        <select
+          id="preLibroId"
+          formControlName="libroId"
+          [class.invalido]="tieneErrorCampo(prestamoForm, 'libroId')">
+          @for (l of libros(); track l.id) {
+            <option [ngValue]="l.id">{{ l.titulo }} — {{ l.autor }} (Ejemp.: {{ l.ejemplares }})</option>
+          }
+        </select>
+        @if (obtenerErrorCampo(prestamoForm, 'libroId'); as err) {
+          <span class="campo-error">{{ err }}</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="preFecha">Fecha préstamo *</label>
+        <input
+          id="preFecha"
+          type="date"
+          formControlName="fechaPrestamo"
+          [class.invalido]="tieneErrorCampo(prestamoForm, 'fechaPrestamo')">
+        @if (obtenerErrorCampo(prestamoForm, 'fechaPrestamo'); as err) {
+          <span class="campo-error">{{ err }}</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="preDias">
+          Días (1–30) *
+          @if (libroSeleccionado(); as libro) {
+            <span class="cap-hint">(Ejemplares totales: {{ libro.ejemplares }})</span>
+          }
+        </label>
+        <input
+          id="preDias"
+          type="number"
+          min="1"
+          max="30"
+          formControlName="dias"
+          [class.invalido]="tieneErrorCampo(prestamoForm, 'dias')">
+        @if (obtenerErrorCampo(prestamoForm, 'dias'); as err) {
+          <span class="campo-error">{{ err }}</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="preValor">Valor / Depósito ($) *</label>
+        <input
+          id="preValor"
+          type="number"
+          min="0"
+          step="0.01"
+          formControlName="valor"
+          [class.invalido]="tieneErrorCampo(prestamoForm, 'valor')">
+        @if (obtenerErrorCampo(prestamoForm, 'valor'); as err) {
+          <span class="campo-error">{{ err }}</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="preEstado">Estado *</label>
+        <select
+          id="preEstado"
+          formControlName="estado"
+          [class.invalido]="tieneErrorCampo(prestamoForm, 'estado')">
+          <option value="ACTIVO">ACTIVO</option>
+          <option value="DEVUELTO">DEVUELTO</option>
+        </select>
+        @if (obtenerErrorCampo(prestamoForm, 'estado'); as err) {
+          <span class="campo-error">{{ err }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="acciones">
+      <button type="submit" class="boton primario" [disabled]="prestamoForm.invalid || cargando()">
+        {{ idEditando() !== null ? '💾 Guardar Cambios' : '💾 Guardar Préstamo' }}
+      </button>
+
+      @if (idEditando() !== null) {
+        <button type="button" class="boton secundario" (click)="cancelarEdicion()">
+          Cancelar Edición
+        </button>
+      }
+    </div>
+  </form>
+</section>
+
+<!-- Listado de Préstamos -->
+<section class="seccion">
+  <div class="seccion-cabecera fila-espaciada">
+    <div>
+      <h2>📋 Préstamos de Biblioteca</h2>
+      <p class="ayuda">Listado desde PostgreSQL con el título y ejemplares del libro relacionado.</p>
+    </div>
+
+    <div class="busqueda">
+      <select
+        [ngModel]="filtroLibroId()"
+        (ngModelChange)="filtroLibroId.set($event ? +$event : null); cargarPrestamos()"
+        name="filtroLibro">
+        <option [ngValue]="null">Todos los libros</option>
+        @for (l of libros(); track l.id) {
+          <option [ngValue]="l.id">{{ l.titulo }}</option>
+        }
+      </select>
+
+      <select
+        [ngModel]="filtroEstado()"
+        (ngModelChange)="filtroEstado.set($event); cargarPrestamos()"
+        name="filtroEstado">
+        <option value="">Todos los estados</option>
+        <option value="ACTIVO">ACTIVO</option>
+        <option value="DEVUELTO">DEVUELTO</option>
+      </select>
+
+      @if (filtroLibroId() !== null || filtroEstado()) {
+        <button type="button" class="boton secundario mini" (click)="limpiarFiltros()">
+          Limpiar
+        </button>
+      }
+      <button type="button" class="boton recargar mini" (click)="cargarPrestamos()">
+        🔄 Actualizar
+      </button>
+    </div>
+  </div>
+
+  @if (cargando()) {
+    <div class="cargando">
+      <span class="spinner"></span>
+      <p>Procesando petición...</p>
+    </div>
+  }
+
+  <div class="conteo">
+    Total de préstamos encontrados: <strong>{{ prestamos().length }}</strong>
+  </div>
+
+  <div class="tabla-contenedor">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 55px;">ID</th>
+          <th>Código</th>
+          <th>Lector</th>
+          <th>Cédula</th>
+          <th>Libro relacionado</th>
+          <th>Fecha</th>
+          <th>Días</th>
+          <th>Valor</th>
+          <th>Estado</th>
+          <th style="width: 170px; text-align: center;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of prestamos(); track p.id) {
+          <tr>
+            <td><span class="tag-id">#{{ p.id }}</span></td>
+            <td><strong>{{ p.codigo }}</strong></td>
+            <td>{{ p.lector }}</td>
+            <td>{{ p.cedula }}</td>
+            <td>
+              <span class="libro-pill">{{ p.libroTitulo }}</span>
+              @if (p.libroEjemplares) {
+                <span class="cap-badge">ejemp. {{ p.libroEjemplares }}</span>
+              }
+            </td>
+            <td>{{ p.fechaPrestamo }}</td>
+            <td>{{ p.dias }} d</td>
+            <td>${{ p.valor | number:'1.2-2' }}</td>
+            <td>
+              <span class="estado-pill" [class.devuelto]="p.estado === 'DEVUELTO'">
+                {{ p.estado }}
+              </span>
+            </td>
+            <td class="acciones-celda">
+              <button type="button" class="boton editar mini" (click)="iniciarEdicion(p)">
+                ✏ Editar
+              </button>
+              @if (esAdmin()) {
+                <button type="button" class="boton borrar mini" (click)="eliminar(p)">
+                  🗑 Borrar
+                </button>
+              } @else {
+                <span class="solo-admin-tag" title="Solo un ADMIN puede eliminar">🔒 Solo Admin</span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="10" class="sin-datos">
+              @if (cargando()) {
+                Cargando préstamos...
+              } @else {
+                No se encontraron préstamos registrados.
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

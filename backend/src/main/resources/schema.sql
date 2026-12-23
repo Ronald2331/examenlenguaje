@@ -51,46 +51,50 @@ CREATE TABLE IF NOT EXISTS usuarios (
 
 ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS cedula VARCHAR(10);
 CREATE UNIQUE INDEX IF NOT EXISTS uk_usuarios_cedula ON usuarios (cedula) WHERE cedula IS NOT NULL;
-UPDATE usuarios SET nombre_completo = 'Administrador Coworking' WHERE username = 'admin';
-UPDATE usuarios SET nombre_completo = 'Operador Coworking' WHERE username = 'veterinario';
+UPDATE usuarios SET nombre_completo = 'Administrador Biblioteca' WHERE username = 'admin';
+UPDATE usuarios SET nombre_completo = 'Operador Biblioteca' WHERE username = 'veterinario';
 
--- Módulo Coworking (Tema 6): sala y reserva
-CREATE TABLE IF NOT EXISTS sala (
+-- Módulo Biblioteca: libro y prestamo
+CREATE TABLE IF NOT EXISTS libro (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    nombre VARCHAR(80) NOT NULL UNIQUE,
-    capacidad INTEGER NOT NULL,
-    CONSTRAINT chk_sala_nombre CHECK (CHAR_LENGTH(BTRIM(nombre)) >= 2),
-    CONSTRAINT chk_sala_capacidad CHECK (capacidad BETWEEN 2 AND 30)
+    titulo VARCHAR(120) NOT NULL UNIQUE,
+    autor VARCHAR(100) NOT NULL,
+    ejemplares INTEGER NOT NULL,
+    CONSTRAINT chk_libro_titulo CHECK (CHAR_LENGTH(BTRIM(titulo)) >= 2),
+    CONSTRAINT chk_libro_autor CHECK (CHAR_LENGTH(BTRIM(autor)) >= 2),
+    CONSTRAINT chk_libro_ejemplares CHECK (ejemplares BETWEEN 1 AND 30)
 );
 
-CREATE TABLE IF NOT EXISTS reserva (
+CREATE TABLE IF NOT EXISTS prestamo (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     codigo VARCHAR(20) NOT NULL UNIQUE,
-    responsable VARCHAR(100) NOT NULL,
-    fecha DATE NOT NULL,
-    personas INTEGER NOT NULL,
+    lector VARCHAR(100) NOT NULL,
+    cedula VARCHAR(10) NOT NULL,
+    fecha_prestamo DATE NOT NULL,
+    dias INTEGER NOT NULL,
     valor NUMERIC(10, 2) NOT NULL,
     estado VARCHAR(20) NOT NULL,
-    sala_id BIGINT NOT NULL REFERENCES sala(id) ON UPDATE CASCADE ON DELETE RESTRICT,
-    CONSTRAINT chk_reserva_codigo CHECK (codigo ~ '^RES-[0-9]{4}$'),
-    CONSTRAINT chk_reserva_responsable CHECK (CHAR_LENGTH(BTRIM(responsable)) >= 2),
-    CONSTRAINT chk_reserva_personas CHECK (personas > 0),
-    CONSTRAINT chk_reserva_valor CHECK (valor >= 0),
-    CONSTRAINT chk_reserva_estado CHECK (estado IN ('CONFIRMADA', 'CANCELADA'))
+    libro_id BIGINT NOT NULL REFERENCES libro(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT chk_prestamo_codigo CHECK (codigo ~ '^PRE-[0-9]{4}$'),
+    CONSTRAINT chk_prestamo_lector CHECK (CHAR_LENGTH(BTRIM(lector)) >= 2),
+    CONSTRAINT chk_prestamo_cedula CHECK (cedula ~ '^[0-9]{10}$'),
+    CONSTRAINT chk_prestamo_dias CHECK (dias BETWEEN 1 AND 30),
+    CONSTRAINT chk_prestamo_valor CHECK (valor >= 0),
+    CONSTRAINT chk_prestamo_estado CHECK (estado IN ('ACTIVO', 'DEVUELTO'))
 );
 
-INSERT INTO sala (nombre, capacidad) VALUES
-    ('Sala Pichincha', 4),
-    ('Sala Cotopaxi', 8),
-    ('Sala Antisana', 12),
-    ('Sala Cayambe', 20),
-    ('Sala Chimborazo', 30)
-ON CONFLICT (nombre) DO NOTHING;
+INSERT INTO libro (titulo, autor, ejemplares) VALUES
+    ('Cien años de soledad', 'Gabriel García Márquez', 1),
+    ('Don Quijote de la Mancha', 'Miguel de Cervantes', 5),
+    ('El Principito', 'Antoine de Saint-Exupéry', 4),
+    ('Rayuela', 'Julio Cortázar', 2),
+    ('Huasipungo', 'Jorge Icaza', 3)
+ON CONFLICT (titulo) DO NOTHING;
 
-INSERT INTO reserva (codigo, responsable, fecha, personas, valor, estado, sala_id) VALUES
-    ('RES-0001', 'Ronald Collaguazo', '2026-12-16', 3, 45.00, 'CONFIRMADA', (SELECT id FROM sala WHERE nombre = 'Sala Pichincha')),
-    ('RES-0002', 'María Torres', '2026-12-17', 6, 80.50, 'CONFIRMADA', (SELECT id FROM sala WHERE nombre = 'Sala Cotopaxi')),
-    ('RES-0003', 'Carlos Pérez', '2026-12-18', 10, 120.00, 'CONFIRMADA', (SELECT id FROM sala WHERE nombre = 'Sala Antisana')),
-    ('RES-0004', 'Sofía Mendoza', '2026-12-19', 15, 0.00, 'CANCELADA', (SELECT id FROM sala WHERE nombre = 'Sala Cayambe')),
-    ('RES-0005', 'Andrés Tipán', '2026-12-20', 22, 240.00, 'CONFIRMADA', (SELECT id FROM sala WHERE nombre = 'Sala Chimborazo'))
+INSERT INTO prestamo (codigo, lector, cedula, fecha_prestamo, dias, valor, estado, libro_id) VALUES
+    ('PRE-0001', 'Ronald Collaguazo', '1710034065', '2026-12-20', 7, 0.00, 'ACTIVO', (SELECT id FROM libro WHERE titulo = 'Cien años de soledad')),
+    ('PRE-0002', 'María Torres', '0926687856', '2026-12-21', 10, 2.50, 'ACTIVO', (SELECT id FROM libro WHERE titulo = 'Don Quijote de la Mancha')),
+    ('PRE-0003', 'Carlos Pérez', '1724627086', '2026-12-15', 5, 0.00, 'DEVUELTO', (SELECT id FROM libro WHERE titulo = 'El Principito')),
+    ('PRE-0004', 'Sofía Mendoza', '1715432109', '2026-12-22', 14, 1.00, 'ACTIVO', (SELECT id FROM libro WHERE titulo = 'Rayuela')),
+    ('PRE-0005', 'Andrés Tipán', '1709876543', '2026-12-18', 3, 0.00, 'DEVUELTO', (SELECT id FROM libro WHERE titulo = 'Huasipungo'))
 ON CONFLICT (codigo) DO NOTHING;

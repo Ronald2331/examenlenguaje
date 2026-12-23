@@ -2,10 +2,10 @@
   <!-- PANTALLA DE LOGIN Y REGISTRO -->
   <div class="login-wrapper">
     <div class="login-tarjeta">
-      <div class="login-icono">🏢</div>
-      <h2>Coworking · Reservas de Salas</h2>
+      <div class="login-icono">📚</div>
+      <h2>Biblioteca · Préstamo de Libros</h2>
       <p class="login-subtitulo">
-        {{ modoRegistro() ? 'Crear nueva cuenta con cédula ecuatoriana' : 'Tema 6 · Gestión de Salas y Reservas · Acceso Seguro' }}
+        {{ modoRegistro() ? 'Crear nueva cuenta con cédula ecuatoriana' : 'Gestión de Libros y Préstamos · Acceso Seguro' }}
       </p>
 
       @if (loginError()) {
@@ -74,7 +74,7 @@
               formControlName="rol"
               [class.invalido]="tieneErrorCampo(registroForm, 'rol')">
               <option value="VETERINARIO">👤 OPERADOR (Listar, crear y editar; sin eliminar)</option>
-              <option value="ADMIN">👑 ADMIN (Control total + eliminar reservas)</option>
+              <option value="ADMIN">👑 ADMIN (Control total + eliminar préstamos)</option>
             </select>
             @if (obtenerErrorCampo(registroForm, 'rol'); as err) {
               <span class="campo-error">{{ err }}</span>
@@ -158,17 +158,17 @@
     </div>
   </div>
 } @else {
-  <!-- PANTALLA PRINCIPAL COWORKING -->
+  <!-- PANTALLA PRINCIPAL BIBLIOTECA -->
   <header>
     <div class="header-contenido">
       <div class="header-titulos">
-        <h1>🏢 Coworking · Reservas de Salas</h1>
-        <p>Tema 6 · Reservas de Salas · Frontend Angular & API REST</p>
+        <h1>📚 Biblioteca · Préstamo de Libros</h1>
+        <p>Gestión de Préstamos · Frontend Angular & API REST</p>
       </div>
 
       <nav class="header-nav">
         <button type="button" class="header-nav-btn active">
-          🏢 Reservas de Salas
+          📚 Préstamos de Libros
         </button>
       </nav>
 
@@ -198,6 +198,6 @@
   </main>
 
   <footer>
-    <p>Coworking · Reservas de Salas (Tema 6) · Frontend Angular & Spring Boot API</p>
+    <p>Biblioteca · Préstamo de Libros · Frontend Angular & Spring Boot API</p>
   </footer>
 }

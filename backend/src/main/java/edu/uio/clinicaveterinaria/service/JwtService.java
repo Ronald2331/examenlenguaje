@@ -30,7 +30,7 @@ public final class JwtService {
         String envSecret = System.getenv("JWT_SECRET");
         String secret = (envSecret != null && envSecret.length() >= 32)
                 ? envSecret
-                : "CoworkingTema6ExamenFinalLP2SecretKey2026!";
+                : "BibliotecaExamenFinalLP2SecretKey2026!";
         this.secretBytes = secret.getBytes(StandardCharsets.UTF_8);
     }
 

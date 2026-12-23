@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<con:soapui-project id="biblioteca-prestamos-soapui" activeEnvironment="Default" name="Biblioteca - Prestamo de Libros SOAP" resourceRoot="" soapui-version="5.7.0" xmlns:con="http://eviware.com/soapui/config">
+  <con:settings/>
+  <con:interface xsi:type="con:WsdlInterface" id="prestamos-port-soap11" wsaVersion="NONE" name="PrestamosPortSoap11" type="wsdl" bindingName="{http://uio.edu/clinicaveterinaria/biblioteca/ws}PrestamosPortSoap11" soapVersion="1_1" anonymous="optional" definition="http://localhost:8080/biblioteca/ws/prestamos?wsdl" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <con:settings/>
+    <con:definitionCache type="TEXT" rootPart="http://localhost:8080/biblioteca/ws/prestamos?wsdl"/>
+    <con:endpoints>
+      <con:endpoint>http://localhost:8080/biblioteca/ws</con:endpoint>
+    </con:endpoints>
+    <con:operation id="op-consultar-prestamo" isOneWay="false" action="" name="consultarPrestamoPorCodigo" bindingOperationName="consultarPrestamoPorCodigo" type="Request-Response" inputName="" receivesAttachments="false" sendsAttachments="false" anonymous="optional">
+      <con:settings/>
+      <con:call id="call-soap-ok" name="1. Consulta Exitosa (PRE-0001)">
+        <con:settings/>
+        <con:encoding>UTF-8</con:encoding>
+        <con:endpoint>http://localhost:8080/biblioteca/ws</con:endpoint>
+        <con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ws="http://uio.edu/clinicaveterinaria/biblioteca/ws">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <ws:consultarPrestamoPorCodigoRequest>
+         <ws:codigo>PRE-0001</ws:codigo>
+      </ws:consultarPrestamoPorCodigoRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request>
+      </con:call>
+      <con:call id="call-soap-fault" name="2. SOAP Fault - Codigo Inexistente (PRE-9999)">
+        <con:settings/>
+        <con:encoding>UTF-8</con:encoding>
+        <con:endpoint>http://localhost:8080/biblioteca/ws</con:endpoint>
+        <con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ws="http://uio.edu/clinicaveterinaria/biblioteca/ws">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <ws:consultarPrestamoPorCodigoRequest>
+         <ws:codigo>PRE-9999</ws:codigo>
+      </ws:consultarPrestamoPorCodigoRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request>
+      </con:call>
+    </con:operation>
+  </con:interface>
+  <con:properties/>
+  <con:wssContainer/>
+  <con:oAuth2ProfileContainer/>
+  <con:oAuth1ProfileContainer/>
+</con:soapui-project>

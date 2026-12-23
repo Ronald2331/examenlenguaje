@@ -18,6 +18,6 @@ public class DatabaseInitializer implements ServletContextListener {
         event.getServletContext().setAttribute("consultaService", ctx.getBean(ConsultaService.class));
         event.getServletContext().setAttribute("authService", ctx.getBean(AuthService.class));
         event.getServletContext().setAttribute("csvImportService", ctx.getBean(CsvImportService.class));
-        event.getServletContext().log("Coworking Reservas: esquema PostgreSQL inicializado");
+        event.getServletContext().log("Biblioteca Préstamos: esquema PostgreSQL inicializado");
     }
 }
