@@ -1,4 +1,4 @@
-# Examen Final · Lenguajes de Programación II · Guardería Canina: Hospedaje
+# Examen Supletorio · Lenguajes de Programación II · Guardería Canina: Hospedaje
 
 Módulo implementado sobre el proyecto base personal (Spring Boot 3.5.16 + Java 21 + JDBC PostgreSQL + Spring-WS + Angular), cumpliendo los requisitos R1–R7 de la guía del examen, más JWT HS256 y Carga Masiva CSV con JDBC Batch + `Savepoint`.
 

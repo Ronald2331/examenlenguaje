@@ -1,4 +1,4 @@
-# Declaración de Uso de Inteligencia Artificial (IA) · Examen Final LP2
+# Declaración de Uso de Inteligencia Artificial (IA) · Examen Supletorio LP2
 
 **Estudiante:** Ronald Collaguazo  
 **Tema:** Guardería Canina · Hospedaje  
@@ -16,10 +16,11 @@
 - **Angular CLI (`ng build`) / PostgreSQL (`psql`):** verificación del bundle frontend y ejecución desde cero de `bd.sql`.
 
 ## 3. Los prompts principales, copiados tal como los escribiste
-1. *"crea eso porfa con tolo lo que tenemos con el tema 6 porfa"* (adjuntando el documento PDF del examen final de Lenguajes de Programación II).
+1. *"crea eso porfa con tolo lo que tenemos con el tema 6 porfa"* (adjuntando el documento PDF del examen de Lenguajes de Programación II).
 2. *"crea en el inicio de secion porfa sin dañar el codigo"* (solicitando tokens JWT junto a la sesión existente).
 3. *"ayudame para agregar lo de la carga masiva porfa"*.
 4. *"ahora quiero que hagas todo sobre una guarderia canina: hospedaje porfa"*.
+5. *"puedes revisar si esta todo y explicarme porfa"* (verificando la rúbrica oficial del Examen Supletorio).
 
 ## 4. Qué partes del desarrollo fueron asistidas por IA
 - Redacción de `bd.sql` y limpieza de `schema.sql` para mantener únicamente `usuarios`, `canil` y `hospedaje`.
