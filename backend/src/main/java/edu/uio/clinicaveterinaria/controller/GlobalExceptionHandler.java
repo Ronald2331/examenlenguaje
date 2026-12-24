@@ -1,8 +1,8 @@
 package edu.uio.clinicaveterinaria.controller;
 
-import edu.uio.clinicaveterinaria.biblioteca.service.LibroNoEncontradoException;
-import edu.uio.clinicaveterinaria.biblioteca.service.PrestamoConflictoException;
-import edu.uio.clinicaveterinaria.biblioteca.service.PrestamoNoEncontradoException;
+import edu.uio.clinicaveterinaria.guarderia.service.CanilNoEncontradoException;
+import edu.uio.clinicaveterinaria.guarderia.service.HospedajeConflictoException;
+import edu.uio.clinicaveterinaria.guarderia.service.HospedajeNoEncontradoException;
 import edu.uio.clinicaveterinaria.dto.ApiError;
 import edu.uio.clinicaveterinaria.repository.AccesoDatosException;
 import edu.uio.clinicaveterinaria.service.ConsultaDuplicadaException;
@@ -51,12 +51,12 @@ public class GlobalExceptionHandler {
                 "Revise los campos con error.", request, campos);
     }
 
-    @ExceptionHandler({ConsultaNoEncontradaException.class, PrestamoNoEncontradoException.class, LibroNoEncontradoException.class})
+    @ExceptionHandler({ConsultaNoEncontradaException.class, HospedajeNoEncontradoException.class, CanilNoEncontradoException.class})
     public ResponseEntity<ApiError> handleNotFound(RuntimeException ex, HttpServletRequest request) {
         return construir(HttpStatus.NOT_FOUND, "Recurso no encontrado", ex.getMessage(), request, Map.of());
     }
 
-    @ExceptionHandler({ConsultaDuplicadaException.class, PrestamoConflictoException.class})
+    @ExceptionHandler({ConsultaDuplicadaException.class, HospedajeConflictoException.class})
     public ResponseEntity<ApiError> handleConflict(RuntimeException ex, HttpServletRequest request) {
         return construir(HttpStatus.CONFLICT, "Conflicto de negocio", ex.getMessage(), request, Map.of());
     }

@@ -3,14 +3,14 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { LoginRequest, RegistroRequest, UsuarioSesion } from '../models/auth.model';
 
-const STORAGE_JWT_KEY = 'biblioteca_jwt_token';
+const STORAGE_JWT_KEY = 'guarderia_jwt_token';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly authUrl = '/biblioteca/api/auth';
+  private readonly authUrl = '/guarderia/api/auth';
 
   readonly usuarioActual = signal<UsuarioSesion | null>(null);
   readonly tokenJwt = signal<string | null>(this.leerTokenGuardado());

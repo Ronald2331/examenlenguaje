@@ -1,31 +1,33 @@
-# Examen Final · Lenguajes de Programación II · Biblioteca: Préstamo de Libros
+# Examen Final · Lenguajes de Programación II · Guardería Canina: Hospedaje
 
-Módulo implementado sobre el proyecto base **Clínica Veterinaria** (Spring Boot 3.5.16 + Java 21 + JDBC PostgreSQL + Spring-WS + Angular 21), cumpliendo los requisitos R1–R7 de la guía del examen.
+Módulo implementado sobre el proyecto base personal (Spring Boot 3.5.16 + Java 21 + JDBC PostgreSQL + Spring-WS + Angular), cumpliendo los requisitos R1–R7 de la guía del examen, más JWT HS256 y Carga Masiva CSV con JDBC Batch + `Savepoint`.
 
 ---
 
 ## 1. Estructura del módulo agregado
 
-- **Script SQL desde cero:** [`bd.sql`](bd.sql) y actualización incremental en [`backend/src/main/resources/schema.sql`](backend/src/main/resources/schema.sql).
-- **Paquete nuevo en backend:** `edu.uio.clinicaveterinaria.biblioteca`
-  - `model/`: `Libro`, `Prestamo`
-  - `dto/`: `LibroResponse`, `PrestamoRequest` (Bean Validation `@Valid`), `PrestamoResponse`
-  - `repository/`: `LibroRepository`, `JdbcLibroRepository`, `PrestamoRepository`, `JdbcPrestamoRepository`
-  - `service/`: `LibroService`, `LibroServiceImpl`, `PrestamoService`, `PrestamoServiceImpl`, `PrestamoConflictoException`, `PrestamoNoEncontradoException`, `LibroNoEncontradoException`
-  - `controller/`: `LibroRestController` (`/api/v1/libros`), `PrestamoRestController` (`/api/v1/prestamos`), `SesionAuthHelper` (valida `HttpSession` o `JWT Bearer`)
-  - `ws/`: `PrestamoSoapEndpoint` (`consultarPrestamoPorCodigo`) + `wsdl/prestamos.xsd`
-  - `config/`: `BibliotecaConfig` (inyección por constructor y alias `?wsdl`)
-- **Ruta nueva en frontend Angular:** `/prestamos` (`frontend/src/app/prestamos/` + `app.routes.ts`).
+- **Script SQL desde cero:** [`bd.sql`](bd.sql) y actualización automática en [`backend/src/main/resources/schema.sql`](backend/src/main/resources/schema.sql).
+- **Paquete nuevo en backend:** `edu.uio.clinicaveterinaria.guarderia`
+  - `model/`: `Canil`, `Hospedaje`
+  - `dto/`: `CanilResponse`, `HospedajeRequest` (Bean Validation `@Valid`), `HospedajeResponse`
+  - `repository/`: `CanilRepository`, `JdbcCanilRepository`, `HospedajeRepository`, `JdbcHospedajeRepository`
+  - `service/`: `CanilService`, `CanilServiceImpl`, `HospedajeService`, `HospedajeServiceImpl` (valida cédula ecuatoriana y capacidad de canil en estado `ACTIVO` -> HTTP `409`), `HospedajeConflictoException`, `HospedajeNoEncontradoException`, `CanilNoEncontradoException`
+  - `controller/`: `CanilRestController` (`/api/v1/caniles`), `HospedajeRestController` (`/api/v1/hospedajes`), `SesionAuthHelper` (valida `HttpSession` o `JWT Bearer`)
+  - `ws/`: `HospedajeSoapEndpoint` (`consultarHospedajePorCodigo`) + `wsdl/hospedajes.xsd`
+  - `config/`: `GuarderiaConfig` (inyección por constructor y alias `?wsdl`)
+- **Rutas nuevas en frontend Angular:**
+  - `/hospedajes` (`frontend/src/app/hospedajes/` + `app.routes.ts`)
+  - `/carga-csv` (`frontend/src/app/csv-import/`)
 - **Colecciones de prueba y CSV:**
-  - REST + SOAP en Insomnia: [`evidencias/Insomnia_Biblioteca.json`](evidencias/Insomnia_Biblioteca.json)
-  - SOAP en SoapUI: [`evidencias/SoapUI_Biblioteca.xml`](evidencias/SoapUI_Biblioteca.xml)
-  - Carga masiva CSV de ejemplo: [`evidencias/libros_ejemplo.csv`](evidencias/libros_ejemplo.csv), [`evidencias/prestamos_ejemplo.csv`](evidencias/prestamos_ejemplo.csv) y [`evidencias/prestamos_errores_ejemplo.csv`](evidencias/prestamos_errores_ejemplo.csv)
+  - REST + SOAP en Insomnia: [`evidencias/Insomnia_GuarderiaCanina.json`](evidencias/Insomnia_GuarderiaCanina.json)
+  - SOAP en SoapUI: [`evidencias/SoapUI_GuarderiaCanina.xml`](evidencias/SoapUI_GuarderiaCanina.xml)
+  - Carga masiva CSV de ejemplo (`evidencias/`): [`caniles_ejemplo.csv`](evidencias/caniles_ejemplo.csv), [`hospedajes_ejemplo.csv`](evidencias/hospedajes_ejemplo.csv), [`hospedajes_errores_ejemplo.csv`](evidencias/hospedajes_errores_ejemplo.csv), [`caniles_5000.csv`](evidencias/caniles_5000.csv) y [`hospedajes_5000.csv`](evidencias/hospedajes_5000.csv)
 
 ---
 
 ## 2. Usuarios de prueba por rol
 
-| Usuario | Contraseña | Rol | Permisos sobre `/biblioteca/api/v1/prestamos` |
+| Usuario | Contraseña | Rol | Permisos sobre `/guarderia/api/v1/hospedajes` |
 |---|---|---|---|
 | `admin` | `admin123` | `ADMIN` | Listar, consultar, crear, editar y **eliminar (`204`)** |
 | `veterinario` | `vet123` | `OPERADOR` *(rol interno `VETERINARIO`)* | Listar, consultar, crear y editar; **eliminar bloqueado (`403`)** |
@@ -41,13 +43,12 @@ Módulo implementado sobre el proyecto base **Clínica Veterinaria** (Spring Boo
    ```powershell
    $env:PGPASSWORD="1234"; & "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -d clinica_veterinaria -f bd.sql
    ```
-   (Al arrancar Spring Boot, `schema.sql` también crea las tablas si no existen y carga las 5 semillas por tabla.)
+   *(Al arrancar Spring Boot, `schema.sql` también crea `usuarios`, `canil` y `hospedaje` si no existen y carga las 5 semillas por tabla).*
 
 ### Backend (puerto `8080`)
-En IntelliJ usa la configuración **`Biblioteca Backend`** (`DB_PASSWORD=1234`), o en terminal:
-```bash
-cd backend
-./mvnw spring-boot:run
+En IntelliJ usa la configuración **`Guarderia Backend`** (`DB_PASSWORD=1234`), o en terminal:
+```powershell
+$env:DB_PASSWORD="1234"; cd backend; .\mvnw.cmd spring-boot:run
 ```
 
 ### Frontend Angular (puerto `4200`)
@@ -55,28 +56,28 @@ cd backend
 cd frontend
 npm start
 ```
-Abre **http://localhost:4200/prestamos**, inicia sesión con los botones demo (`admin` o `veterinario`) y gestiona los préstamos.
+Abre **http://localhost:4200/hospedajes**, inicia sesión con los botones demo (`admin` o `veterinario`) y gestiona los hospedajes o la carga masiva CSV en **http://localhost:4200/carga-csv**.
 
 ---
 
 ## 4. Cómo probar REST y SOAP
 
-### REST (`/biblioteca/api/v1/prestamos`)
-- `GET /biblioteca/api/v1/libros` → Catálogo de libros para el `<select>`.
-- `GET /biblioteca/api/v1/prestamos` → Listado con `libroTitulo`, `libroAutor` y `libroEjemplares`.
-- `GET /biblioteca/api/v1/prestamos/{id}` → `200` o `404` (`ApiError`).
-- `POST /biblioteca/api/v1/prestamos` → `201 Created` + cabecera `Location`.
-- `PUT /biblioteca/api/v1/prestamos/{id}` → `200 OK` o `400`/`404`/`409`.
-- `DELETE /biblioteca/api/v1/prestamos/{id}` → `204` (`ADMIN`) o `403` (`OPERADOR`).
+### REST (`/guarderia/api/v1/hospedajes`)
+- `GET /guarderia/api/v1/caniles` → Catálogo de caniles para el `<select>`.
+- `GET /guarderia/api/v1/hospedajes` → Listado con `canilNombre`, `canilTamanio`, `canilCapacidad` y `canilTarifaDia`.
+- `GET /guarderia/api/v1/hospedajes/{id}` → `200` o `404` (`ApiError`).
+- `POST /guarderia/api/v1/hospedajes` → `201 Created` + cabecera `Location`.
+- `PUT /guarderia/api/v1/hospedajes/{id}` → `200 OK` o `400`/`404`/`409`.
+- `DELETE /guarderia/api/v1/hospedajes/{id}` → `204` (`ADMIN`) o `403` (`OPERADOR`).
 
 **Casos clave para defensa:**
-- **400 Bad Request:** enviar `codigo: "MALO"` o `cedula: "123"` o `dias: 0` (Bean Validation devuelve `erroresCampos`).
-- **409 Conflict (regla de negocio):** elegir *Cien años de soledad* (`ejemplares = 1`, que ya tiene `PRE-0001` en estado `ACTIVO`) e intentar registrar otro préstamo `ACTIVO`.
-- **409 Conflict (código único):** repetir `codigo: "PRE-0001"`.
+- **400 Bad Request:** enviar `codigo: "MALO"`, `cedula: "123"` o `1710034069` (Módulo 10 inválido), o `dias: 0` (Bean Validation + `CedulaEcuatorianaValidator`).
+- **409 Conflict (regla de negocio):** elegir *Suite Individual VIP* (`capacidad = 1`, ya ocupada por `HSP-0001` en estado `ACTIVO`) e intentar registrar otro hospedaje `ACTIVO`.
+- **409 Conflict (código único):** repetir `codigo: "HSP-0001"`.
 - **401 / 403:** consultar sin cookie ni `Bearer <JWT>` (`401`) o ejecutar `DELETE` con usuario `veterinario` (`403`).
 
-### SOAP (`consultarPrestamoPorCodigo`)
-- **WSDL:** `http://localhost:8080/biblioteca/ws/prestamos?wsdl` (y `/ws/prestamos.wsdl`)
-- **Endpoint:** `http://localhost:8080/biblioteca/ws`
-- Código existente (`PRE-0001`) → devuelve los datos reales de PostgreSQL.
-- Código inexistente (`PRE-9999`) → devuelve `SOAP-ENV:Client` Fault con mensaje descriptivo.
+### SOAP (`consultarHospedajePorCodigo`)
+- **WSDL:** `http://localhost:8080/guarderia/ws/hospedajes?wsdl` (y `/ws/hospedajes.wsdl`)
+- **Endpoint (`POST` con header `Content-Type: text/xml; charset=utf-8`):** `http://localhost:8080/guarderia/ws`
+- Código existente (`HSP-0001`) → devuelve los datos reales del hospedaje y su canil desde PostgreSQL.
+- Código inexistente (`HSP-9999`) → devuelve `SOAP-ENV:Client` Fault con mensaje descriptivo.

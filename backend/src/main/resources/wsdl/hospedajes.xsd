@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://uio.edu/clinicaveterinaria/guarderia/ws"
+           targetNamespace="http://uio.edu/clinicaveterinaria/guarderia/ws"
+           elementFormDefault="qualified">
+
+    <xs:element name="consultarHospedajePorCodigoRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="codigo" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="consultarHospedajePorCodigoResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="hospedaje" type="tns:hospedajeSoap"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:complexType name="hospedajeSoap">
+        <xs:sequence>
+            <xs:element name="id" type="xs:long"/>
+            <xs:element name="codigo" type="xs:string"/>
+            <xs:element name="mascota" type="xs:string"/>
+            <xs:element name="dueno" type="xs:string"/>
+            <xs:element name="cedula" type="xs:string"/>
+            <xs:element name="fechaIngreso" type="xs:string"/>
+            <xs:element name="dias" type="xs:int"/>
+            <xs:element name="valor" type="xs:decimal"/>
+            <xs:element name="estado" type="xs:string"/>
+            <xs:element name="canilId" type="xs:long"/>
+            <xs:element name="canilNombre" type="xs:string"/>
+            <xs:element name="canilTamanio" type="xs:string"/>
+            <xs:element name="canilCapacidad" type="xs:int"/>
+            <xs:element name="canilTarifaDia" type="xs:decimal"/>
+        </xs:sequence>
+    </xs:complexType>
+
+</xs:schema>

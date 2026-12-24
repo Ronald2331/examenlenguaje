@@ -1,0 +1,5 @@
+codigo,mascota,dueno,cedula,fecha_ingreso,dias,valor,estado,canil_id
+HSP-0011,Simba,Valeria Quishpe,1710034065,2026-12-23,3,36.00,ACTIVO,2
+MALO,A,1,123,2026-12-23,0,-5,PENDIENTE,2
+HSP-0012,Bobby,Pedro Salazar,0926687856,2026-12-23,4,100.00,ACTIVO,1
+HSP-0011,Simba,Valeria Quishpe,1710034065,2026-12-23,3,36.00,ACTIVO,2

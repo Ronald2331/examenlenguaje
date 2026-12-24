@@ -1,0 +1,6 @@
+codigo,mascota,dueno,cedula,fecha_ingreso,dias,valor,estado,canil_id
+HSP-0006,Bruno,Elena Vargas,1710034065,2026-12-23,4,48.00,ACTIVO,2
+HSP-0007,Nala,Mateo Paredes,0926687856,2026-12-23,3,45.00,ACTIVO,3
+HSP-0008,Zeus,Camila Salazar,1724627086,2026-12-23,5,90.00,FINALIZADO,4
+HSP-0009,Coco,Diego Morales,1715432108,2026-12-23,2,44.00,ACTIVO,5
+HSP-0010,Milo,Lucía Herrera,1709876542,2026-12-23,6,72.00,FINALIZADO,2

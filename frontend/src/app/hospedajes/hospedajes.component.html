@@ -1,0 +1,302 @@
+<div class="role-banner" [class.role-banner-admin]="esAdmin()">
+  @if (esAdmin()) {
+    <span>👑 Sesión <strong>ADMIN</strong>: CRUD completo de hospedajes de guardería canina (incluye eliminar).</span>
+  } @else {
+    <span>👤 Sesión estándar: puedes listar, crear y editar hospedajes. Eliminar está restringido (HTTP 403).</span>
+    <button type="button" class="btn-probar-403" (click)="probarBloqueoEliminar()">
+      🛡 Probar bloqueo DELETE (403)
+    </button>
+  }
+</div>
+
+@if (mensajeExito()) {
+  <div class="aviso exito">
+    <span>✔ {{ mensajeExito() }}</span>
+    <button type="button" class="btn-cerrar" (click)="mensajeExito.set(null)">✕</button>
+  </div>
+}
+
+@if (mensajeError()) {
+  <div class="aviso error">
+    <span>⚠ {{ mensajeError() }}</span>
+    <button type="button" class="btn-cerrar" (click)="mensajeError.set(null)">✕</button>
+  </div>
+}
+
+<!-- Formulario Reactivo Crear / Editar Hospedaje -->
+<section class="seccion">
+  <div class="seccion-cabecera">
+    <h2>{{ idEditando() !== null ? '✏ Editar Hospedaje #' + idEditando() : '🐾 Nuevo Hospedaje Canino' }}</h2>
+    <p class="ayuda">
+      Completa todos los campos. El backend valida formato y cédula ecuatoriana (400) y la capacidad del canil en estado ACTIVO (409).
+    </p>
+  </div>
+
+  <form [formGroup]="hospedajeForm" (ngSubmit)="guardar()" novalidate>
+    <div class="campos">
+      <div class="campo">
+        <label for="hspCodigo">Código *</label>
+        <input
+          id="hspCodigo"
+          type="text"
+          placeholder="HSP-0006"
+          formControlName="codigo"
+          [class.invalido]="tieneErrorCampo(hospedajeForm, 'codigo')"
+          maxlength="20">
+        @if (obtenerErrorCampo(hospedajeForm, 'codigo'); as err) {
+          <span class="campo-error">{{ err }}</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="hspMascota">Mascota (perrito) *</label>
+        <input
+          id="hspMascota"
+          type="text"
+          placeholder="Ej. Bruno"
+          formControlName="mascota"
+          [class.invalido]="tieneErrorCampo(hospedajeForm, 'mascota')"
+          maxlength="100">
+        @if (obtenerErrorCampo(hospedajeForm, 'mascota'); as err) {
+          <span class="campo-error">{{ err }}</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="hspDueno">Dueño responsable *</label>
+        <input
+          id="hspDueno"
+          type="text"
+          placeholder="Ej. Ana Lucia Gomez"
+          formControlName="dueno"
+          [class.invalido]="tieneErrorCampo(hospedajeForm, 'dueno')"
+          maxlength="100">
+        @if (obtenerErrorCampo(hospedajeForm, 'dueno'); as err) {
+          <span class="campo-error">{{ err }}</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="hspCedula">Cédula ecuatoriana (10 dígitos) *</label>
+        <input
+          id="hspCedula"
+          type="text"
+          placeholder="1710034065"
+          formControlName="cedula"
+          (input)="soloDigitosCedula($event)"
+          [class.invalido]="tieneErrorCampo(hospedajeForm, 'cedula')"
+          maxlength="10"
+          inputmode="numeric">
+        @if (obtenerErrorCampo(hospedajeForm, 'cedula'); as err) {
+          <span class="campo-error">{{ err }}</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="hspCanilId">Canil / Suite *</label>
+        <select
+          id="hspCanilId"
+          formControlName="canilId"
+          (change)="recalcularValor()"
+          [class.invalido]="tieneErrorCampo(hospedajeForm, 'canilId')">
+          @for (c of caniles(); track c.id) {
+            <option [ngValue]="c.id">{{ c.nombre }} ({{ c.tamanio }} · Cap.: {{ c.capacidad }} · ${{ c.tarifaDia }}/día)</option>
+          }
+        </select>
+        @if (obtenerErrorCampo(hospedajeForm, 'canilId'); as err) {
+          <span class="campo-error">{{ err }}</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="hspFecha">Fecha ingreso *</label>
+        <input
+          id="hspFecha"
+          type="date"
+          formControlName="fechaIngreso"
+          [class.invalido]="tieneErrorCampo(hospedajeForm, 'fechaIngreso')">
+        @if (obtenerErrorCampo(hospedajeForm, 'fechaIngreso'); as err) {
+          <span class="campo-error">{{ err }}</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="hspDias">
+          Días de estadía (1–30) *
+          @if (canilSeleccionado(); as canil) {
+            <span class="cap-hint">(Capacidad canil: {{ canil.capacidad }})</span>
+          }
+        </label>
+        <input
+          id="hspDias"
+          type="number"
+          min="1"
+          max="30"
+          formControlName="dias"
+          (input)="recalcularValor()"
+          [class.invalido]="tieneErrorCampo(hospedajeForm, 'dias')">
+        @if (obtenerErrorCampo(hospedajeForm, 'dias'); as err) {
+          <span class="campo-error">{{ err }}</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="hspValor">Valor total ($) *</label>
+        <input
+          id="hspValor"
+          type="number"
+          min="0"
+          step="0.01"
+          formControlName="valor"
+          [class.invalido]="tieneErrorCampo(hospedajeForm, 'valor')">
+        @if (obtenerErrorCampo(hospedajeForm, 'valor'); as err) {
+          <span class="campo-error">{{ err }}</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="hspEstado">Estado *</label>
+        <select
+          id="hspEstado"
+          formControlName="estado"
+          [class.invalido]="tieneErrorCampo(hospedajeForm, 'estado')">
+          <option value="ACTIVO">ACTIVO</option>
+          <option value="FINALIZADO">FINALIZADO</option>
+        </select>
+        @if (obtenerErrorCampo(hospedajeForm, 'estado'); as err) {
+          <span class="campo-error">{{ err }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="acciones">
+      <button type="submit" class="boton primario" [disabled]="hospedajeForm.invalid || cargando()">
+        {{ idEditando() !== null ? '💾 Guardar Cambios' : '💾 Guardar Hospedaje' }}
+      </button>
+
+      @if (idEditando() !== null) {
+        <button type="button" class="boton secundario" (click)="cancelarEdicion()">
+          Cancelar Edición
+        </button>
+      }
+    </div>
+  </form>
+</section>
+
+<!-- Listado de Hospedajes -->
+<section class="seccion">
+  <div class="seccion-cabecera fila-espaciada">
+    <div>
+      <h2>🐕 Hospedajes en Guardería Canina</h2>
+      <p class="ayuda">Listado desde PostgreSQL con el nombre, tamaño y capacidad del canil asignado.</p>
+    </div>
+
+    <div class="busqueda">
+      <select
+        [ngModel]="filtroCanilId()"
+        (ngModelChange)="filtroCanilId.set($event ? +$event : null); cargarHospedajes()"
+        name="filtroCanil">
+        <option [ngValue]="null">Todos los caniles</option>
+        @for (c of caniles(); track c.id) {
+          <option [ngValue]="c.id">{{ c.nombre }}</option>
+        }
+      </select>
+
+      <select
+        [ngModel]="filtroEstado()"
+        (ngModelChange)="filtroEstado.set($event); cargarHospedajes()"
+        name="filtroEstado">
+        <option value="">Todos los estados</option>
+        <option value="ACTIVO">ACTIVO</option>
+        <option value="FINALIZADO">FINALIZADO</option>
+      </select>
+
+      @if (filtroCanilId() !== null || filtroEstado()) {
+        <button type="button" class="boton secundario mini" (click)="limpiarFiltros()">
+          Limpiar
+        </button>
+      }
+      <button type="button" class="boton recargar mini" (click)="cargarHospedajes()">
+        🔄 Actualizar
+      </button>
+    </div>
+  </div>
+
+  @if (cargando()) {
+    <div class="cargando">
+      <span class="spinner"></span>
+      <p>Procesando petición...</p>
+    </div>
+  }
+
+  <div class="conteo">
+    Total de hospedajes encontrados: <strong>{{ hospedajes().length }}</strong>
+  </div>
+
+  <div class="tabla-contenedor">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 55px;">ID</th>
+          <th>Código</th>
+          <th>Mascota</th>
+          <th>Dueño</th>
+          <th>Cédula</th>
+          <th>Canil asignado</th>
+          <th>Ingreso</th>
+          <th>Días</th>
+          <th>Valor</th>
+          <th>Estado</th>
+          <th style="width: 170px; text-align: center;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (h of hospedajes(); track h.id) {
+          <tr>
+            <td><span class="tag-id">#{{ h.id }}</span></td>
+            <td><strong>{{ h.codigo }}</strong></td>
+            <td>🐾 {{ h.mascota }}</td>
+            <td>{{ h.dueno }}</td>
+            <td>{{ h.cedula }}</td>
+            <td>
+              <span class="canil-pill">{{ h.canilNombre }}</span>
+              @if (h.canilCapacidad) {
+                <span class="cap-badge">cap. {{ h.canilCapacidad }}</span>
+              }
+            </td>
+            <td>{{ h.fechaIngreso }}</td>
+            <td>{{ h.dias }} d</td>
+            <td>${{ h.valor | number:'1.2-2' }}</td>
+            <td>
+              <span class="estado-pill" [class.finalizado]="h.estado === 'FINALIZADO'">
+                {{ h.estado }}
+              </span>
+            </td>
+            <td class="acciones-celda">
+              <button type="button" class="boton editar mini" (click)="iniciarEdicion(h)">
+                ✏ Editar
+              </button>
+              @if (esAdmin()) {
+                <button type="button" class="boton borrar mini" (click)="eliminar(h)">
+                  🗑 Borrar
+                </button>
+              } @else {
+                <span class="solo-admin-tag" title="Solo un ADMIN puede eliminar">🔒 Solo Admin</span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="11" class="sin-datos">
+              @if (cargando()) {
+                Cargando hospedajes...
+              } @else {
+                No se encontraron hospedajes registrados.
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

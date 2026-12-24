@@ -1,0 +1,190 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-12-23T19:35:00.000Z",
+  "__export_source": "insomnia.desktop.app:v13.5.0",
+  "resources": [
+    {
+      "_id": "wrk_guarderia_hospedaje",
+      "parentId": null,
+      "modified": 1798070000000,
+      "created": 1798070000000,
+      "name": "Guardería Canina · Hospedaje (REST + SOAP)",
+      "description": "Colección de pruebas REST (/api/v1/hospedajes, /api/v1/caniles) y SOAP (consultarHospedajePorCodigo) incluyendo casos inválidos 400, 401, 403, 404, 409 y SOAP Fault.",
+      "scope": "collection",
+      "_type": "workspace"
+    },
+    {
+      "_id": "req_01_401_sin_login",
+      "parentId": "wrk_guarderia_hospedaje",
+      "url": "http://localhost:8080/guarderia/api/v1/hospedajes",
+      "name": "01. [401] GET Hospedajes sin sesión",
+      "description": "Debe devolver HTTP 401 Unauthorized con ApiError.",
+      "method": "GET",
+      "body": {},
+      "headers": [{"name": "Accept", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_02_login_operador",
+      "parentId": "wrk_guarderia_hospedaje",
+      "url": "http://localhost:8080/guarderia/api/auth/login",
+      "name": "02. [200] POST Login OPERADOR (no admin)",
+      "description": "Inicia sesión con el rol no administrador para probar creación/edición y bloqueo 403 en DELETE.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"username\": \"veterinario\",\n  \"password\": \"vet123\"\n}"
+      },
+      "headers": [{"name": "Content-Type", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_03_login_admin",
+      "parentId": "wrk_guarderia_hospedaje",
+      "url": "http://localhost:8080/guarderia/api/auth/login",
+      "name": "03. [200] POST Login ADMIN",
+      "description": "Inicia sesión con el rol ADMIN para permitir DELETE (204).",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
+      },
+      "headers": [{"name": "Content-Type", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_04_get_caniles",
+      "parentId": "wrk_guarderia_hospedaje",
+      "url": "http://localhost:8080/guarderia/api/v1/caniles",
+      "name": "04. [200] GET Listar Caniles",
+      "description": "Lista los caniles de la guardería con tamaño, capacidad y tarifa por día.",
+      "method": "GET",
+      "body": {},
+      "headers": [{"name": "Accept", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_05_get_hospedajes",
+      "parentId": "wrk_guarderia_hospedaje",
+      "url": "http://localhost:8080/guarderia/api/v1/hospedajes",
+      "name": "05. [200] GET Listar Hospedajes",
+      "description": "Lista todos los hospedajes con el nombre, tamaño y capacidad del canil relacionado.",
+      "method": "GET",
+      "body": {},
+      "headers": [{"name": "Accept", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_06_get_hospedaje_id",
+      "parentId": "wrk_guarderia_hospedaje",
+      "url": "http://localhost:8080/guarderia/api/v1/hospedajes/1",
+      "name": "06. [200] GET Hospedaje por ID",
+      "method": "GET",
+      "body": {},
+      "headers": [{"name": "Accept", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_07_get_hospedaje_404",
+      "parentId": "wrk_guarderia_hospedaje",
+      "url": "http://localhost:8080/guarderia/api/v1/hospedajes/9999",
+      "name": "07. [404] GET Hospedaje inexistente",
+      "method": "GET",
+      "body": {},
+      "headers": [{"name": "Accept", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_08_post_valido_201",
+      "parentId": "wrk_guarderia_hospedaje",
+      "url": "http://localhost:8080/guarderia/api/v1/hospedajes",
+      "name": "08. [201] POST Crear Hospedaje válido",
+      "description": "Crea un hospedaje válido en Canil Pequeño A (id=2) y devuelve 201 Created + Location.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"codigo\": \"HSP-0020\",\n  \"mascota\": \"Bruno\",\n  \"dueno\": \"Ana Lucia Gomez\",\n  \"cedula\": \"1710034065\",\n  \"fechaIngreso\": \"2026-12-23\",\n  \"dias\": 4,\n  \"valor\": 48.00,\n  \"estado\": \"ACTIVO\",\n  \"canilId\": 2\n}"
+      },
+      "headers": [{"name": "Content-Type", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_09_post_invalido_400",
+      "parentId": "wrk_guarderia_hospedaje",
+      "url": "http://localhost:8080/guarderia/api/v1/hospedajes",
+      "name": "09. [400] POST Campos inválidos (Bean Validation)",
+      "description": "Provoca HTTP 400 con erroresCampos por código, cédula, días y valor inválidos.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"codigo\": \"MALO\",\n  \"mascota\": \"A\",\n  \"dueno\": \"1\",\n  \"cedula\": \"123\",\n  \"fechaIngreso\": \"2026-12-23\",\n  \"dias\": 0,\n  \"valor\": -10,\n  \"estado\": \"PENDIENTE\",\n  \"canilId\": 2\n}"
+      },
+      "headers": [{"name": "Content-Type", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_10_post_conflicto_409",
+      "parentId": "wrk_guarderia_hospedaje",
+      "url": "http://localhost:8080/guarderia/api/v1/hospedajes",
+      "name": "10. [409] POST Regla de negocio: Canil lleno",
+      "description": "Suite Individual VIP (id=1) tiene capacidad=1 y ya tiene a HSP-0001 ACTIVO -> HTTP 409 Conflict.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"codigo\": \"HSP-0021\",\n  \"mascota\": \"Zeus\",\n  \"dueno\": \"Pedro Salazar\",\n  \"cedula\": \"0926687856\",\n  \"fechaIngreso\": \"2026-12-23\",\n  \"dias\": 3,\n  \"valor\": 75.00,\n  \"estado\": \"ACTIVO\",\n  \"canilId\": 1\n}"
+      },
+      "headers": [{"name": "Content-Type", "value": "application/json"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_11_delete_403_o_204",
+      "parentId": "wrk_guarderia_hospedaje",
+      "url": "http://localhost:8080/guarderia/api/v1/hospedajes/6",
+      "name": "11. [403 / 204] DELETE Hospedaje (según rol)",
+      "description": "Con sesión veterinario devuelve 403 Forbidden; con sesión admin devuelve 204 No Content.",
+      "method": "DELETE",
+      "body": {},
+      "headers": [],
+      "_type": "request"
+    },
+    {
+      "_id": "req_12_soap_valido",
+      "parentId": "wrk_guarderia_hospedaje",
+      "url": "http://localhost:8080/guarderia/ws",
+      "name": "12. [SOAP 200] consultarHospedajePorCodigo (HSP-0001)",
+      "description": "Consulta el hospedaje HSP-0001 desde PostgreSQL usando el mismo HospedajeService que REST.",
+      "method": "POST",
+      "body": {
+        "mimeType": "text/xml",
+        "text": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:ws=\"http://uio.edu/clinicaveterinaria/guarderia/ws\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <ws:consultarHospedajePorCodigoRequest>\n      <ws:codigo>HSP-0001</ws:codigo>\n    </ws:consultarHospedajePorCodigoRequest>\n  </soapenv:Body>\n</soapenv:Envelope>"
+      },
+      "headers": [{"name": "Content-Type", "value": "text/xml; charset=utf-8"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_13_soap_fault",
+      "parentId": "wrk_guarderia_hospedaje",
+      "url": "http://localhost:8080/guarderia/ws",
+      "name": "13. [SOAP Fault] consultarHospedajePorCodigo inexistente (HSP-9999)",
+      "description": "Debe responder SOAP-ENV:Client Fault indicando que el código no existe.",
+      "method": "POST",
+      "body": {
+        "mimeType": "text/xml",
+        "text": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:ws=\"http://uio.edu/clinicaveterinaria/guarderia/ws\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <ws:consultarHospedajePorCodigoRequest>\n      <ws:codigo>HSP-9999</ws:codigo>\n    </ws:consultarHospedajePorCodigoRequest>\n  </soapenv:Body>\n</soapenv:Envelope>"
+      },
+      "headers": [{"name": "Content-Type", "value": "text/xml; charset=utf-8"}],
+      "_type": "request"
+    },
+    {
+      "_id": "req_14_soap_wsdl",
+      "parentId": "wrk_guarderia_hospedaje",
+      "url": "http://localhost:8080/guarderia/ws/hospedajes?wsdl",
+      "name": "14. [WSDL] Ver contrato WSDL de Guardería",
+      "method": "GET",
+      "body": {},
+      "headers": [],
+      "_type": "request"
+    }
+  ]
+}

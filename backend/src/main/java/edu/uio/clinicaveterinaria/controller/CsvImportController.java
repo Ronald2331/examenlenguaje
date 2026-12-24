@@ -24,7 +24,7 @@ import java.util.Map;
 
 /**
  * Controlador REST para la carga masiva de archivos CSV hacia PostgreSQL.
- * Rutas bajo /biblioteca/api/csv:
+ * Rutas bajo /guarderia/api/csv:
  *  - GET  /api/csv/tablas
  *  - POST /api/csv/importar
  *  - GET  /api/csv/estado/{jobId}

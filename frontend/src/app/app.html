@@ -2,10 +2,10 @@
   <!-- PANTALLA DE LOGIN Y REGISTRO -->
   <div class="login-wrapper">
     <div class="login-tarjeta">
-      <div class="login-icono">📚</div>
-      <h2>Biblioteca · Préstamo de Libros</h2>
+      <div class="login-icono">🐾</div>
+      <h2>Guardería Canina · Hospedaje</h2>
       <p class="login-subtitulo">
-        {{ modoRegistro() ? 'Crear nueva cuenta con cédula ecuatoriana' : 'Gestión de Libros y Préstamos · Acceso Seguro' }}
+        {{ modoRegistro() ? 'Crear nueva cuenta con cédula ecuatoriana' : 'Gestión de Caniles y Hospedajes · Acceso Seguro' }}
       </p>
 
       @if (loginError()) {
@@ -74,7 +74,7 @@
               formControlName="rol"
               [class.invalido]="tieneErrorCampo(registroForm, 'rol')">
               <option value="VETERINARIO">👤 OPERADOR (Listar, crear y editar; sin eliminar)</option>
-              <option value="ADMIN">👑 ADMIN (Control total + eliminar préstamos)</option>
+              <option value="ADMIN">👑 ADMIN (Control total + eliminar hospedajes)</option>
             </select>
             @if (obtenerErrorCampo(registroForm, 'rol'); as err) {
               <span class="campo-error">{{ err }}</span>
@@ -158,21 +158,21 @@
     </div>
   </div>
 } @else {
-  <!-- PANTALLA PRINCIPAL BIBLIOTECA -->
+  <!-- PANTALLA PRINCIPAL GUARDERÍA CANINA -->
   <header>
     <div class="header-contenido">
       <div class="header-titulos">
-        <h1>📚 Biblioteca · Préstamo de Libros</h1>
-        <p>Gestión de Préstamos · Frontend Angular & API REST</p>
+        <h1>🐾 Guardería Canina · Hospedaje</h1>
+        <p>Gestión de Caniles y Hospedajes · Frontend Angular & API REST</p>
       </div>
 
       <nav class="header-nav">
         <button
           type="button"
           class="header-nav-btn"
-          routerLink="/prestamos"
+          routerLink="/hospedajes"
           routerLinkActive="active">
-          📚 Préstamos de Libros
+          🐾 Hospedajes Caninos
         </button>
         <button
           type="button"
@@ -209,6 +209,6 @@
   </main>
 
   <footer>
-    <p>Biblioteca · Préstamo de Libros · Frontend Angular & Spring Boot API</p>
+    <p>Guardería Canina · Hospedaje de Mascotas · Frontend Angular & Spring Boot API</p>
   </footer>
 }

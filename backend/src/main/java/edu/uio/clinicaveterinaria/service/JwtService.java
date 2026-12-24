@@ -20,7 +20,7 @@ import java.util.Optional;
 public final class JwtService {
 
     private static final String ALG = "HmacSHA256";
-    private static final long EXPIRACION_SEGUNDOS = 7200L; // 2 horas
+    private static final long EXPIRACION_SEGUNDOS = 002L; // 2 horas
     private static final JwtService INSTANCIA = new JwtService();
 
     private final ObjectMapper mapper = new ObjectMapper();
